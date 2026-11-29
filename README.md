@@ -147,7 +147,7 @@ mobile/                       Flutter-клиент Android (APK в Releases)
 ## Android APK
 
 Готовый release APK:
-[Finhell-v0.5.0.apk](https://github.com/user569name/finhell/releases/download/v0.5.0/Finhell-v0.5.0.apk)
+[Finhell-v0.6.0.apk](https://github.com/user569name/finhell/releases/download/v0.6.0/Finhell-v0.6.0.apk)
 (~54 МБ, package `ru.finhell.finhell`, minSdk 24, targetSdk 36). Собирается
 в GitHub Actions workflow `.github/workflows/android-apk.yml`. При первом
 запуске приложение попросит зарегистрироваться по email или войти.
