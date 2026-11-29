@@ -15,7 +15,16 @@ enum AdDialogReason {
   insufficient,
 }
 
-enum _AdPhase { idle, starting, playing, ready, claiming, success, cooldown, limit }
+enum _AdPhase {
+  idle,
+  starting,
+  playing,
+  ready,
+  claiming,
+  success,
+  cooldown,
+  limit,
+}
 
 /// Rewarded-реклама за токены.
 ///
@@ -44,8 +53,9 @@ class RewardedAdDialog extends StatefulWidget {
 class _RewardedAdDialogState extends State<RewardedAdDialog> {
   late TokenStatus _status = widget.status;
   late int _reward = widget.status.adReward;
-  late int _duration =
-      widget.status.adDurationSeconds > 0 ? widget.status.adDurationSeconds : 15;
+  late int _duration = widget.status.adDurationSeconds > 0
+      ? widget.status.adDurationSeconds
+      : 15;
 
   _AdPhase _phase = _AdPhase.idle;
   Timer? _timer;
@@ -73,7 +83,9 @@ class _RewardedAdDialogState extends State<RewardedAdDialog> {
         _note = 'Реклама просмотрена. Заберите токены.';
       }
     } else if (!widget.status.canWatchAd) {
-      _phase = widget.status.adsRemaining <= 0 ? _AdPhase.limit : _AdPhase.cooldown;
+      _phase = widget.status.adsRemaining <= 0
+          ? _AdPhase.limit
+          : _AdPhase.cooldown;
       _cooldownLeft = widget.status.cooldownRemainingSeconds;
       _note = widget.status.adsRemaining <= 0
           ? 'Лимит просмотров на сегодня исчерпан. Возвращайтесь завтра.'
@@ -81,7 +93,8 @@ class _RewardedAdDialogState extends State<RewardedAdDialog> {
       _noteIsError = widget.status.adsRemaining <= 0;
       if (_phase == _AdPhase.cooldown && _cooldownLeft > 0) _startTimer();
     } else {
-      _note = 'Реклама длится $_duration секунд. '
+      _note =
+          'Реклама длится $_duration секунд. '
           'Награда начисляется только после полного просмотра.';
     }
   }
@@ -181,7 +194,8 @@ class _RewardedAdDialogState extends State<RewardedAdDialog> {
           canWatchAd: false,
           cooldownRemainingSeconds: _status.adCooldownSeconds,
         );
-        _note = 'Готово! Начислено ${result.reward} '
+        _note =
+            'Готово! Начислено ${result.reward} '
             '${_tokenWord(result.reward)}. Баланс: ${result.tokens}.';
         _noteIsError = false;
       });
@@ -436,8 +450,8 @@ class _RewardedAdDialogState extends State<RewardedAdDialog> {
                     _phase == _AdPhase.success
                         ? Icons.check_circle_outline
                         : _phase == _AdPhase.ready
-                            ? Icons.card_giftcard
-                            : Icons.play_circle_outline,
+                        ? Icons.card_giftcard
+                        : Icons.play_circle_outline,
                   ),
                   label: Text(_buttonLabel),
                 ),
@@ -452,8 +466,8 @@ class _RewardedAdDialogState extends State<RewardedAdDialog> {
                       color: _noteIsError
                           ? theme.colorScheme.error
                           : _phase == _AdPhase.success
-                              ? SberColors.greenDark
-                              : theme.colorScheme.onSurfaceVariant,
+                          ? SberColors.greenDark
+                          : theme.colorScheme.onSurfaceVariant,
                       fontWeight: _phase == _AdPhase.success
                           ? FontWeight.w600
                           : FontWeight.w400,
@@ -463,7 +477,7 @@ class _RewardedAdDialogState extends State<RewardedAdDialog> {
                 const SizedBox(height: 4),
                 Text(
                   'Токены начисляет сервер после полного просмотра. '
-                  'Купить токены нельзя — только реклама.',
+                  'Нужен большой пакет — откройте «Premium и токены».',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontSize: 10,
@@ -571,7 +585,7 @@ class _AdStage extends StatelessWidget {
                         rewarded
                             ? 'Токены зачислены. Можно возвращаться к расчёту.'
                             : 'Здесь будет реклама AdMob или Yandex Ads. '
-                                'Пока показываем демонстрационный ролик.',
+                                  'Пока показываем демонстрационный ролик.',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(

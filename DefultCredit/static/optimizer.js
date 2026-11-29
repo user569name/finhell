@@ -246,6 +246,7 @@
       saveAuth({ token: data.token, user: data.user });
       updateAuthUser();
       hideAuthGate();
+      window.dispatchEvent(new CustomEvent("finhell:auth", { detail: data.user }));
       await Promise.all([loadReference(), refreshTokens()]);
       showToast(register ? "Аккаунт создан. Добро пожаловать!" : `С возвращением, ${data.user.email}.`);
     } catch (error) {
@@ -265,6 +266,14 @@
       clearAuth();
       window.location.reload();
     });
+    // Вход через окно тарифов (billing.js) не должен оставлять auth-gate.
+    window.addEventListener("finhell:auth", () => {
+      const auth = loadAuth();
+      if (!auth?.token) return;
+      hideAuthGate();
+      updateAuthUser();
+      Promise.all([loadReference(), refreshTokens()]);
+    });
   }
 
   async function initAuth() {
@@ -279,6 +288,7 @@
       saveAuth({ token: auth.token, user: me.user });
       updateAuthUser();
       hideAuthGate();
+      window.dispatchEvent(new CustomEvent("finhell:auth", { detail: me.user }));
       await Promise.all([loadReference(), refreshTokens()]);
     } catch (_error) {
       clearAuth();
@@ -311,17 +321,27 @@
     if (adBalance) adBalance.textContent = nf0.format(safe);
     const chip = $("tokenChip");
     if (chip && state.tokenStatus) {
-      chip.classList.toggle(
-        "is-empty",
-        safe < Number(state.tokenStatus.calculation_cost || 0),
+      const premium = !!state.tokenStatus.premium;
+      const cost = Number(
+        state.tokenStatus.effective_calculation_cost ??
+          state.tokenStatus.calculation_cost ??
+          0,
       );
+      chip.classList.toggle("is-empty", !premium && safe < cost);
+      chip.classList.toggle("is-premium", premium);
+      chip.title = premium
+        ? "Premium активен: расчёты без токенов"
+        : "Баланс токенов. Нажмите, чтобы получить ещё";
     }
   }
 
   function renderTokenStatus(status) {
     if (!status) return;
     state.tokenStatus = status;
-    const cost = Number(status.calculation_cost) || 0;
+    const premium = !!status.premium;
+    const cost = Number(
+      status.effective_calculation_cost ?? status.calculation_cost ?? 0,
+    );
     const reward = Number(status.ad_reward) || 0;
     setTokenBalance(status.tokens);
 
@@ -341,6 +361,16 @@
     if (adReward) adReward.textContent = `+${nf0.format(reward)} ${tokenWord(reward)}`;
     const adRemaining = $("adRemaining");
     if (adRemaining) adRemaining.textContent = status.ads_remaining ?? "—";
+
+    document.body.classList.toggle("has-premium", premium);
+    const bannerTitle = document.querySelector("#adBanner .ad-banner-copy strong");
+    if (bannerTitle) {
+      bannerTitle.textContent = premium
+        ? "Premium активен"
+        : "Токены — только за рекламу";
+    }
+
+    window.dispatchEvent(new CustomEvent("finhell:tokens", { detail: status }));
     applyAdAvailability(status);
   }
 
@@ -642,7 +672,9 @@
         note.textContent = `Готово! Начислено ${nf0.format(result.reward)} ${tokenWord(result.reward)}. Баланс: ${nf0.format(result.tokens)}.`;
       }
       showToast(
-        `+${nf0.format(result.reward)} ${tokenWord(result.reward)}. Теперь доступно расчётов: ${Math.floor(result.tokens / Math.max(1, state.tokenStatus?.calculation_cost || 1))}.`,
+        state.tokenStatus?.premium
+          ? `+${nf0.format(result.reward)} ${tokenWord(result.reward)}. Premium активен: расчёты и так без токенов.`
+          : `+${nf0.format(result.reward)} ${tokenWord(result.reward)}. Теперь доступно расчётов: ${Math.floor(result.tokens / Math.max(1, Number(state.tokenStatus?.effective_calculation_cost ?? state.tokenStatus?.calculation_cost ?? 1)))}.`,
       );
       await refreshTokens();
       window.setTimeout(() => {
@@ -687,7 +719,7 @@
     if (reason === "insufficient") {
       if (title) title.textContent = "Для расчёта нужен токен";
       if (subtitle) {
-        subtitle.textContent = "Посмотрите короткую рекламу — начислим токены, и расчёт станет доступен.";
+        subtitle.textContent = "Посмотрите короткую рекламу или купите пакет токенов — расчёт станет доступен.";
       }
     } else {
       if (title) title.textContent = "Токены за просмотр рекламы";
@@ -1716,10 +1748,17 @@
     $("optimizerForm").addEventListener("submit", async (event) => {
       event.preventDefault();
       if (state.busy) return;
-      const cost = Number(state.tokenStatus?.calculation_cost ?? 1);
-      if (state.tokenStatus && state.tokenStatus.tokens < cost) {
+      const premium = !!state.tokenStatus?.premium;
+      const cost = premium
+        ? 0
+        : Number(
+            state.tokenStatus?.effective_calculation_cost ??
+              state.tokenStatus?.calculation_cost ??
+              1,
+          );
+      if (!premium && state.tokenStatus && state.tokenStatus.tokens < cost) {
         openAdModal("insufficient");
-        showToast("Сначала получите токены за просмотр рекламы.", true);
+        showToast("Недостаточно токенов. Посмотрите рекламу или купите пакет.", true);
         return;
       }
       const payload = buildPayload();
@@ -1729,7 +1768,9 @@
         const result = await runOptimization(payload);
         renderResult(result);
         showToast(
-          `Расчёт готов. Списано ${nf0.format(cost)} ${tokenWord(cost)}. Три уровня риска и стресс-тесты обновлены.`,
+          premium
+            ? "Расчёт готов. Premium активен — токены не списаны."
+            : `Расчёт готов. Списано ${nf0.format(cost)} ${tokenWord(cost)}. Три уровня риска и стресс-тесты обновлены.`,
         );
         window.setTimeout(() => {
           $("results").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1744,7 +1785,7 @@
             $("emptyState").hidden = false;
           }
           openAdModal("insufficient");
-          showToast("Недостаточно токенов. Посмотрите рекламу — начислим токены.", true);
+          showToast("Недостаточно токенов. Посмотрите рекламу или купите пакет.", true);
           return;
         }
         showToast(`Ошибка расчёта: ${error.message}`, true);

@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Демо-оплата — ФинХелл</title>
+  <style>
+    :root {
+      --green: #21a038;
+      --green-dark: #0f7a25;
+      --ink: #0a0f0b;
+      --muted: #647067;
+      --line: #e2e9e3;
+      --surface: #ffffff;
+      --bg: #f3f8f4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(900px 500px at 15% 0%, rgba(33, 160, 56, .18), transparent 60%),
+        radial-gradient(700px 400px at 100% 100%, rgba(240, 165, 29, .12), transparent 55%),
+        var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    .card {
+      width: min(460px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 28px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(10, 15, 11, .14);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+    .mark {
+      width: 38px; height: 38px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--green), var(--green-dark));
+      color: #fff; font-weight: 800; font-size: 20px;
+    }
+    .brand strong { display: block; font-size: 16px; }
+    .brand span { color: var(--muted); font-size: 12px; }
+    .demo {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 5px 10px; border-radius: 999px;
+      background: rgba(240, 165, 29, .16);
+      color: #8a5b00; font-size: 10px; font-weight: 800;
+      letter-spacing: .7px; text-transform: uppercase;
+    }
+    h1 { font-size: 24px; margin: 14px 0 6px; letter-spacing: -.03em; }
+    p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.5; }
+    .amount {
+      margin: 20px 0 6px; padding: 18px;
+      border-radius: 20px; background: var(--bg);
+      border: 1px solid var(--line);
+    }
+    .amount small { display: block; color: var(--muted); font-size: 10px; text-transform: uppercase; letter-spacing: .8px; }
+    .amount strong { display: block; margin-top: 6px; font-size: 34px; letter-spacing: -.04em; }
+    .product { font-weight: 700; font-size: 14px; margin-top: 12px; }
+    .actions { display: grid; gap: 10px; margin-top: 22px; }
+    button, .link {
+      display: grid; place-items: center; width: 100%; min-height: 48px;
+      border-radius: 14px; font: inherit; font-weight: 800; font-size: 14px;
+      text-decoration: none; cursor: pointer; border: 0;
+    }
+    button {
+      background: linear-gradient(135deg, var(--green), var(--green-dark));
+      color: #fff;
+    }
+    button:disabled { opacity: .6; cursor: wait; }
+    .link { background: #eef5ef; color: var(--ink); }
+    .note { margin-top: 16px; font-size: 11px; color: var(--muted); }
+    .error {
+      margin-top: 16px; padding: 12px 14px; border-radius: 12px;
+      background: #fdecec; color: #9b1c1c; font-size: 12px;
+    }
+    .success {
+      margin-top: 16px; padding: 12px 14px; border-radius: 12px;
+      background: #e8f7ec; color: var(--green-dark); font-size: 12px; font-weight: 700;
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">Ф</span>
+      <div><strong>ФинХелл</strong><span>Монетизация · демо-режим</span></div>
+    </div>
+    <span class="demo">Демо-оплата</span>
+    <h1>Подтверждение платежа</h1>
+    <p>Это безопасная эмуляция оплаты. Реальные деньги не списываются. В продакшене здесь будет страница ЮKassa.</p>
+
+    <div class="amount">
+      <small>К оплате</small>
+      <strong id="amount">—</strong>
+      <div class="product" id="product">Загрузка…</div>
+    </div>
+
+    <div class="actions">
+      <button id="payBtn" type="button" disabled>Оплатить демо</button>
+      <a class="link" id="cancelLink" href="/optimizer">Отменить</a>
+    </div>
+    <p class="note">После оплаты вы вернётесь на сайт. Если баланс не обновился сразу, нажмите «Проверить оплату» в окне тарифов.</p>
+    <div class="error" id="error" hidden></div>
+    <div class="success" id="success" hidden>Оплачено. Возвращаемся на сайт…</div>
+  </main>
+
+  <script>
+    (() => {
+      "use strict";
+      const parts = location.pathname.split("/").filter(Boolean);
+      const orderId = parts[parts.length - 1] || "";
+      const token = new URLSearchParams(location.search).get("token") || "";
+      const amountEl = document.getElementById("amount");
+      const productEl = document.getElementById("product");
+      const payBtn = document.getElementById("payBtn");
+      const cancelLink = document.getElementById("cancelLink");
+      const errorEl = document.getElementById("error");
+      const successEl = document.getElementById("success");
+      let order = null;
+
+      function showError(message) {
+        errorEl.textContent = message || "Что-то пошло не так.";
+        errorEl.hidden = false;
+      }
+
+      function money(value) {
+        const number = Number(value) || 0;
+        return new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(number) + " ₽";
+      }
+
+      function returnUrl(status) {
+        const base = (order && order.return_path) || "/optimizer";
+        return base + "?billing=" + encodeURIComponent(status) + "&order=" + encodeURIComponent(orderId);
+      }
+
+      async function load() {
+        if (!orderId || !token) {
+          showError("Ссылка на демо-оплату неполная.");
+          return;
+        }
+        try {
+          const response = await fetch(
+            "/api/v2/billing/demo/" + encodeURIComponent(orderId) + "/info?token=" + encodeURIComponent(token),
+            { headers: { Accept: "application/json" } },
+          );
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.detail || "Заказ не найден.");
+          order = data;
+          amountEl.textContent = money(order.amount);
+          productEl.textContent = order.title || "Тариф ФинХелл";
+          cancelLink.href = returnUrl("canceled");
+          if (order.status === "succeeded") {
+            successEl.textContent = "Заказ уже оплачен. Возвращаемся на сайт…";
+            successEl.hidden = false;
+            payBtn.hidden = true;
+            setTimeout(() => location.assign(returnUrl("success")), 900);
+            return;
+          }
+          payBtn.disabled = false;
+        } catch (error) {
+          showError(error.message || "Не удалось загрузить заказ.");
+        }
+      }
+
+      async function pay() {
+        payBtn.disabled = true;
+        payBtn.textContent = "Проводим платёж…";
+        errorEl.hidden = true;
+        try {
+          const response = await fetch(
+            "/api/v2/billing/demo/" + encodeURIComponent(orderId) + "/complete",
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json", Accept: "application/json" },
+              body: JSON.stringify({ token }),
+            },
+          );
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(data.detail || "Не удалось подтвердить оплату.");
+          order = { ...order, ...data };
+          successEl.hidden = false;
+          payBtn.hidden = true;
+          setTimeout(() => location.assign(returnUrl("success")), 1100);
+        } catch (error) {
+          payBtn.disabled = false;
+          payBtn.textContent = "Оплатить демо";
+          showError(error.message || "Не удалось подтвердить оплату.");
+        }
+      }
+
+      payBtn.addEventListener("click", pay);
+      load();
+    })();
+  </script>
+</body>
+</html>

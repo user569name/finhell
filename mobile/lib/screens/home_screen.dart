@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../models/auth_models.dart';
+import '../models/billing_models.dart';
 import '../models/optimizer_models.dart';
 import '../models/token_models.dart';
 import '../services/api_client.dart';
 import '../theme/sber_theme.dart';
 import '../widgets/ad_banner_slot.dart';
+import '../widgets/billing_sheet.dart';
+import '../widgets/partner_offers.dart';
 import '../widgets/rewarded_ad_dialog.dart';
 import 'calculators_screen.dart';
 import 'results_screen.dart';
@@ -58,11 +61,13 @@ class _HomeScreenState extends State<HomeScreen> {
   TokenStatus? _tokens;
   bool _tokensLoading = false;
   int _tokenRequest = 0;
+  MonetizationInfo? _monetization;
 
   @override
   void initState() {
     super.initState();
     _refreshTokens();
+    _loadMonetization();
   }
 
   @override
@@ -125,6 +130,27 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _loadMonetization() async {
+    try {
+      final info = await widget.api.fetchMonetization();
+      if (!mounted) return;
+      setState(() => _monetization = info);
+    } catch (_) {
+      // Слоты и офферы необязательны: без них экран работает как раньше.
+    }
+  }
+
+  Future<void> _openBillingSheet({BillingTab tab = BillingTab.premium}) async {
+    await openBillingSheet(
+      context,
+      api: widget.api,
+      initialTab: tab,
+      onUpdated: _refreshTokens,
+    );
+    if (!mounted) return;
+    await _refreshTokens();
+  }
+
   Future<void> _openAdDialog({bool insufficient = false}) async {
     var status = _tokens;
     if (status == null) {
@@ -179,8 +205,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _run() async {
     if (_loading) return;
-    final cost = _tokens?.calculationCost ?? 1;
-    if (_tokens != null && _tokens!.tokens < cost) {
+    final cost =
+        _tokens?.effectiveCalculationCost ?? _tokens?.calculationCost ?? 1;
+    if (_tokens != null && !_tokens!.premium && _tokens!.tokens < cost) {
       await _openAdDialog(insufficient: true);
       return;
     }
@@ -355,7 +382,9 @@ class _HomeScreenState extends State<HomeScreen> {
             tooltip: 'Аккаунт',
             icon: const Icon(Icons.account_circle_outlined),
             onSelected: (value) async {
-              if (value == 'server') {
+              if (value == 'premium') {
+                await _openBillingSheet();
+              } else if (value == 'server') {
                 await _editServer();
               } else if (value == 'logout') {
                 await widget.onLogout();
@@ -384,6 +413,16 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               const PopupMenuDivider(),
+              const PopupMenuItem<String>(
+                value: 'premium',
+                child: Row(
+                  children: [
+                    Icon(Icons.workspace_premium_outlined, size: 18),
+                    SizedBox(width: 8),
+                    Text('Premium и токены'),
+                  ],
+                ),
+              ),
               const PopupMenuItem<String>(
                 value: 'server',
                 child: Row(
@@ -419,11 +458,15 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 16),
               _tokenCard(theme),
               const SizedBox(height: 14),
-              AdBannerSlot(
-                reward: _tokens?.adReward ?? 5,
-                onWatchAd: () => _openAdDialog(),
-              ),
-              const SizedBox(height: 18),
+              if (!(_tokens?.premium ?? false) &&
+                  _monetization?.ads.enabled != false) ...[
+                AdBannerSlot(
+                  reward: _tokens?.adReward ?? 5,
+                  onWatchAd: () => _openAdDialog(),
+                  onGoPremium: () => _openBillingSheet(),
+                ),
+                const SizedBox(height: 18),
+              ],
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(20),
@@ -649,6 +692,14 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
+              if (!(_tokens?.premium ?? false) &&
+                  (_monetization?.offers.isNotEmpty ?? false)) ...[
+                const SizedBox(height: 18),
+                PartnerOffersSection(
+                  offers: _monetization!.offers,
+                  disclosure: _monetization!.disclosure,
+                ),
+              ],
             ],
           ),
           CalculatorsScreen(
@@ -880,7 +931,7 @@ class _HomeScreenState extends State<HomeScreen> {
       color: Colors.transparent,
       child: InkWell(
         borderRadius: BorderRadius.circular(999),
-        onTap: () => _openAdDialog(),
+        onTap: () => _openBillingSheet(tab: BillingTab.tokens),
         child: Container(
           height: 38,
           padding: const EdgeInsets.symmetric(horizontal: 11),
@@ -908,8 +959,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 )
               else
-                const Icon(
-                  Icons.monetization_on,
+                Icon(
+                  _tokens?.premium == true
+                      ? Icons.workspace_premium
+                      : Icons.monetization_on,
                   size: 16,
                   color: SberColors.amber,
                 ),
@@ -933,7 +986,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _tokenCard(ThemeData theme) {
     final status = _tokens;
-    final cost = status?.calculationCost ?? 1;
+    final premium = status?.premium ?? false;
+    final baseCost = status?.calculationCost ?? 1;
+    final cost = status?.effectiveCalculationCost ?? baseCost;
     final reward = status?.adReward ?? 5;
     final balance = status?.tokens ?? 0;
     final runs = cost > 0 ? balance ~/ cost : 0;
@@ -941,8 +996,10 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 15),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF0A2A12), Color(0xFF125022), Color(0xFF166B2B)],
+        gradient: LinearGradient(
+          colors: premium
+              ? const [Color(0xFF0A2A12), Color(0xFF145022), Color(0xFF5C430B)]
+              : const [Color(0xFF0A2A12), Color(0xFF125022), Color(0xFF166B2B)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -968,8 +1025,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: Colors.white10,
                   border: Border.all(color: Colors.white24),
                 ),
-                child: const Icon(
-                  Icons.toll_outlined,
+                child: Icon(
+                  premium ? Icons.workspace_premium : Icons.toll_outlined,
                   color: SberColors.amber,
                   size: 22,
                 ),
@@ -979,9 +1036,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'БАЛАНС ТОКЕНОВ',
-                      style: TextStyle(
+                    Text(
+                      premium ? 'PREMIUM · БЕЗ ЛИМИТОВ' : 'БАЛАНС ТОКЕНОВ',
+                      style: const TextStyle(
                         color: Colors.white60,
                         fontSize: 10,
                         letterSpacing: 0.8,
@@ -1028,7 +1085,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   border: Border.all(color: Colors.white24),
                 ),
                 child: Text(
-                  '≈ $runs ${_runWord(runs)}',
+                  premium ? '0 за расчёт' : '≈ $runs ${_runWord(runs)}',
                   style: const TextStyle(
                     color: Colors.white70,
                     fontSize: 10,
@@ -1045,8 +1102,11 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Expanded(
                 child: Text(
-                  'Расчёт стоит $cost ${_tokenWord(cost)}. '
-                  'Токены начисляются только за рекламу.',
+                  premium
+                      ? 'Premium активен до ${_dateLabel(status?.premiumUntil)}. '
+                            'Расчёты без токенов, реклама и партнёрские блоки отключены.'
+                      : 'Расчёт стоит $cost ${_tokenWord(cost)}. '
+                            'Токены можно получить за рекламу или купить пакетом.',
                   style: const TextStyle(
                     color: Colors.white70,
                     fontSize: 11,
@@ -1056,9 +1116,13 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(width: 10),
               FilledButton.icon(
-                onPressed: () => _openAdDialog(),
+                onPressed: premium
+                    ? () => _openBillingSheet()
+                    : () => _openAdDialog(),
                 style: FilledButton.styleFrom(
-                  backgroundColor: SberColors.greenBright,
+                  backgroundColor: premium
+                      ? SberColors.amber
+                      : SberColors.greenBright,
                   foregroundColor: const Color(0xFF05200C),
                   minimumSize: const Size(0, 40),
                   padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -1067,12 +1131,56 @@ class _HomeScreenState extends State<HomeScreen> {
                     fontWeight: FontWeight.w800,
                   ),
                 ),
-                icon: const Icon(Icons.play_circle_outline, size: 18),
-                label: Text('+$reward'),
+                icon: Icon(
+                  premium
+                      ? Icons.workspace_premium_outlined
+                      : Icons.play_circle_outline,
+                  size: 18,
+                ),
+                label: Text(premium ? 'Продлить' : '+$reward'),
               ),
             ],
           ),
-          if (status != null) ...[
+          if (!premium) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _openBillingSheet(tab: BillingTab.tokens),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      side: BorderSide(color: Colors.white.withOpacity(0.3)),
+                      minimumSize: const Size(0, 38),
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      textStyle: const TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    icon: const Icon(Icons.shopping_bag_outlined, size: 17),
+                    label: const Text('Купить токены'),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                TextButton.icon(
+                  onPressed: () => _openBillingSheet(),
+                  style: TextButton.styleFrom(
+                    foregroundColor: SberColors.amber,
+                    minimumSize: const Size(0, 38),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    textStyle: const TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  icon: const Icon(Icons.workspace_premium_outlined, size: 16),
+                  label: const Text('Premium'),
+                ),
+              ],
+            ),
+          ],
+          if (status != null && !premium) ...[
             const SizedBox(height: 8),
             Text(
               'Сегодня просмотрено ${status.adsToday} из ${status.adDailyLimit} · '
@@ -1088,9 +1196,56 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  String _dateLabel(String? iso) {
+    if (iso == null || iso.isEmpty) return '';
+    final date = DateTime.tryParse(iso);
+    if (date == null) return '';
+    final local = date.toLocal();
+    return '${local.day.toString().padLeft(2, '0')}.'
+        '${local.month.toString().padLeft(2, '0')}.${local.year}';
+  }
+
   Widget _costRow(ThemeData theme) {
-    final cost = _tokens?.calculationCost ?? 1;
+    final premium = _tokens?.premium ?? false;
+    final cost =
+        _tokens?.effectiveCalculationCost ?? _tokens?.calculationCost ?? 1;
     final balance = _tokens?.tokens;
+    if (premium) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(14),
+          color: SberColors.amber.withOpacity(0.09),
+          border: Border.all(color: SberColors.amber.withOpacity(0.3)),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.workspace_premium,
+              size: 18,
+              color: Color(0xFF9A6A00),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Premium активен: расчёт без токенов, реклама отключена.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            TextButton(
+              onPressed: () => _openBillingSheet(),
+              style: TextButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+              ),
+              child: const Text('Тарифы'),
+            ),
+          ],
+        ),
+      );
+    }
     final enough = balance == null || balance >= cost;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),

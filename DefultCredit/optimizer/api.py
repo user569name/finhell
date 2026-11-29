@@ -96,7 +96,9 @@ def optimizer_health() -> Dict[str, object]:
             "ad_duration_seconds": auth_service.AD_DURATION_SECONDS,
             "ad_cooldown_seconds": auth_service.AD_COOLDOWN_SECONDS,
             "ad_daily_limit": auth_service.AD_DAILY_LIMIT,
-            "earn_mode": "rewarded-ads-only",
+            "earn_mode": "rewarded-ads-and-billing",
+            "billing": True,
+            "premium": True,
         },
     }
 
@@ -400,9 +402,8 @@ def optimize_sync(
             ),
         )
     try:
-        charged = auth_service.spend_tokens(
+        charged = auth_service.charge_calculation(
             user["id"],
-            auth_service.CALCULATION_COST_TOKENS,
             kind="calculation",
             meta="sync",
         )
@@ -432,9 +433,8 @@ def optimize_async(
     user: Dict[str, Any] = Depends(auth_service.current_user),
 ) -> Dict[str, object]:
     try:
-        charged = auth_service.spend_tokens(
+        charged = auth_service.charge_calculation(
             user["id"],
-            auth_service.CALCULATION_COST_TOKENS,
             kind="calculation",
             meta="async",
         )

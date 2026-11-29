@@ -31,6 +31,7 @@ try:
     )
     from .simulator_plan import DISCLAIMER, analyze_bond, run_simulation
     from .optimizer.api import router as optimizer_router
+    from .optimizer.billing_api import router as billing_router
 except ImportError:  # запуск как обычного скрипта
     from simulator_engine import (
         DEFAULT_RISK_FACTORS,
@@ -44,6 +45,7 @@ except ImportError:  # запуск как обычного скрипта
     )
     from simulator_plan import DISCLAIMER, analyze_bond, run_simulation
     from optimizer.api import router as optimizer_router
+    from optimizer.billing_api import router as billing_router
 
 
 # ---------------------------------------------------------------------------
@@ -260,6 +262,7 @@ if STATIC_DIR.exists():
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 app.include_router(optimizer_router)
+app.include_router(billing_router)
 
 
 @app.get("/calculators", response_class=HTMLResponse, include_in_schema=False)
@@ -269,6 +272,17 @@ def calculators_page() -> HTMLResponse:
         return HTMLResponse(
             "<h1>Шаблон калькуляторов не найден</h1>"
             "<p>Откройте <a href='/docs'>/docs</a> для работы через API.</p>",
+            status_code=500,
+        )
+    return HTMLResponse(template.read_text(encoding="utf-8"))
+
+
+@app.get("/billing/demo/{order_id}", response_class=HTMLResponse, include_in_schema=False)
+def billing_demo_page(order_id: str) -> HTMLResponse:
+    template = Path(__file__).resolve().parent / "templates" / "billing_demo.html"
+    if not template.exists():
+        return HTMLResponse(
+            "<h1>Страница демо-оплаты не найдена</h1>",
             status_code=500,
         )
     return HTMLResponse(template.read_text(encoding="utf-8"))

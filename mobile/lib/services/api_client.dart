@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/auth_models.dart';
+import '../models/billing_models.dart';
 import '../models/optimizer_models.dart';
 import '../models/token_models.dart';
 
@@ -14,12 +15,13 @@ import '../models/token_models.dart';
 /// По умолчанию Android-эмулятор ходит на 10.0.2.2 (хост-машина).
 class ApiClient {
   ApiClient({String? baseUrl, http.Client? client})
-      : baseUrl = baseUrl ??
-            const String.fromEnvironment(
-              'API_BASE_URL',
-              defaultValue: 'http://10.0.2.2:8002',
-            ),
-        _client = client ?? http.Client();
+    : baseUrl =
+          baseUrl ??
+          const String.fromEnvironment(
+            'API_BASE_URL',
+            defaultValue: 'http://10.0.2.2:8002',
+          ),
+      _client = client ?? http.Client();
 
   /// Адрес можно изменить из интерфейса приложения (иконка сервера).
   String baseUrl;
@@ -50,11 +52,11 @@ class ApiClient {
     required String password,
     String name = '',
   }) async {
-    final data = await _post(
-      '/api/v2/auth/register',
-      {'email': email, 'password': password, 'name': name},
-      timeout: const Duration(seconds: 40),
-    );
+    final data = await _post('/api/v2/auth/register', {
+      'email': email,
+      'password': password,
+      'name': name,
+    }, timeout: const Duration(seconds: 40));
     final session = AuthSession.fromJson(data);
     token = session.token;
     return session;
@@ -64,11 +66,10 @@ class ApiClient {
     required String email,
     required String password,
   }) async {
-    final data = await _post(
-      '/api/v2/auth/login',
-      {'email': email, 'password': password},
-      timeout: const Duration(seconds: 40),
-    );
+    final data = await _post('/api/v2/auth/login', {
+      'email': email,
+      'password': password,
+    }, timeout: const Duration(seconds: 40));
     final session = AuthSession.fromJson(data);
     token = session.token;
     return session;
@@ -127,12 +128,69 @@ class ApiClient {
 
   /// Начисляет награду после полного просмотра рекламы.
   Future<AdCompleteResult> completeAd(String sessionId) async {
-    final data = await _post(
-      '/api/v2/tokens/ad/complete',
-      {'session_id': sessionId},
-      timeout: const Duration(seconds: 25),
-    );
+    final data = await _post('/api/v2/tokens/ad/complete', {
+      'session_id': sessionId,
+    }, timeout: const Duration(seconds: 25));
     return AdCompleteResult.fromJson(data);
+  }
+
+  /// Тарифы: пакеты токенов и подписка Premium.
+  Future<BillingCatalog> fetchBillingCatalog() async {
+    final response = await _client
+        .get(_uri('/api/v2/billing/catalog'), headers: _headers)
+        .timeout(const Duration(seconds: 25));
+    _ensureOk(response);
+    return BillingCatalog.fromJson(_decode(response));
+  }
+
+  /// Premium, баланс токенов и последние заказы.
+  Future<BillingStatus> fetchBillingStatus() async {
+    final response = await _client
+        .get(_uri('/api/v2/billing/status'), headers: _headers)
+        .timeout(const Duration(seconds: 25));
+    _ensureOk(response);
+    return BillingStatus.fromJson(_decode(response));
+  }
+
+  /// Создаёт заказ и возвращает ссылку на оплату.
+  Future<BillingOrder> createBillingCheckout({
+    required String productId,
+    String returnPath = '/optimizer',
+  }) async {
+    final data = await _post('/api/v2/billing/checkout', {
+      'product_id': productId,
+      'return_path': returnPath,
+    }, timeout: const Duration(seconds: 40));
+    return BillingOrder.fromJson(data);
+  }
+
+  /// Текущий статус заказа (для проверки оплаты).
+  Future<BillingOrder> fetchBillingOrder(String orderId) async {
+    final response = await _client
+        .get(_uri('/api/v2/billing/orders/$orderId'), headers: _headers)
+        .timeout(const Duration(seconds: 25));
+    _ensureOk(response);
+    return BillingOrder.fromJson(_decode(response));
+  }
+
+  /// Завершает демо-платёж без перехода в браузер.
+  Future<BillingOrder> completeDemoOrder({
+    required String orderId,
+    required String demoToken,
+  }) async {
+    final data = await _post('/api/v2/billing/demo/$orderId/complete', {
+      'token': demoToken,
+    }, timeout: const Duration(seconds: 25));
+    return BillingOrder.fromJson(data);
+  }
+
+  /// Рекламные слоты и партнёрские предложения.
+  Future<MonetizationInfo> fetchMonetization() async {
+    final response = await _client
+        .get(_uri('/api/v2/monetization'), headers: _headers)
+        .timeout(const Duration(seconds: 25));
+    _ensureOk(response);
+    return MonetizationInfo.fromJson(_decode(response));
   }
 
   Future<String> startOptimization(Map<String, dynamic> payload) async {
@@ -162,16 +220,12 @@ class ApiClient {
     List<Map<String, String>> history = const [],
     bool useLlm = true,
   }) async {
-    final data = await _post(
-      '/api/v2/ai/chat',
-      {
-        'context_id': contextId,
-        'question': question,
-        'history': history,
-        'use_llm': useLlm,
-      },
-      timeout: const Duration(seconds: 40),
-    );
+    final data = await _post('/api/v2/ai/chat', {
+      'context_id': contextId,
+      'question': question,
+      'history': history,
+      'use_llm': useLlm,
+    }, timeout: const Duration(seconds: 40));
     return ChatResponse.fromJson(data);
   }
 
@@ -179,11 +233,10 @@ class ApiClient {
     required String contextId,
     bool useLlm = true,
   }) async {
-    final data = await _post(
-      '/api/v2/ai/explain',
-      {'context_id': contextId, 'use_llm': useLlm},
-      timeout: const Duration(seconds: 40),
-    );
+    final data = await _post('/api/v2/ai/explain', {
+      'context_id': contextId,
+      'use_llm': useLlm,
+    }, timeout: const Duration(seconds: 40));
     return AiExplanation.fromJson(data);
   }
 

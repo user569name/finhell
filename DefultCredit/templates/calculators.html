@@ -7,6 +7,7 @@
   <title>Калькуляторы — ФинХелл</title>
   <link rel="stylesheet" href="/static/optimizer.css?v=2.2.2">
   <link rel="stylesheet" href="/static/calculators.css?v=1.0.2">
+  <link rel="stylesheet" href="/static/billing.css?v=1.0.0">
   <script>
     (() => {
       try {
@@ -117,6 +118,10 @@
     <a class="calc-nav-link" href="/optimizer">Оптимизатор</a>
     <a class="calc-nav-link nav-hide-md" href="/">Симулятор v1</a>
     <a class="calc-nav-link nav-hide-sm" href="/docs" target="_blank" rel="noopener">API</a>
+    <button class="premium-btn" id="premiumBtn" type="button" data-billing-open="premium" aria-label="Открыть Premium и тарифы" title="Premium и пакеты токенов">
+      <svg class="icon"><use href="#i-spark"></use></svg>
+      <span data-premium-label>Premium</span>
+    </button>
     <button class="calc-icon-btn" id="themeToggle" type="button" aria-label="Переключить тему" title="Светлая / тёмная тема">
       <svg class="icon theme-icon-sun"><use href="#i-sun"></use></svg>
       <svg class="icon theme-icon-moon"><use href="#i-moon"></use></svg>
@@ -151,6 +156,8 @@
       </div>
     </div>
   </section>
+
+  <div class="ad-slot" data-ad-slot="top" hidden></div>
 
   <div class="quick-nav-wrap">
     <nav class="quick-nav" id="quickNav" aria-label="Быстрый выбор калькулятора">
@@ -190,6 +197,9 @@
     <p>Расчёт приблизительный и не является индивидуальной инвестиционной или налоговой рекомендацией. Ставки, лимиты и правила могут меняться. Налоги и инфляция показаны отдельно, чтобы их было видно, а не прятать в одной цифре.</p>
   </div>
 
+  <section class="partner-offers" id="partnerOffers" hidden aria-label="Партнёрские предложения"></section>
+  <div class="ad-slot" data-ad-slot="bottom" hidden></div>
+
   <footer class="calc-footer">
     <span>ФинХелл · финансовые калькуляторы</span>
     <nav aria-label="Другие разделы">
@@ -204,5 +214,6 @@
   <div class="noscript">Для расчётов нужен JavaScript. Включите его в браузере.</div>
 </noscript>
 <script src="/static/calculators.js?v=1.0.5"></script>
+<script src="/static/billing.js?v=1.0.0"></script>
 </body>
 </html>

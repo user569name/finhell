@@ -1,4 +1,4 @@
-/// Баланс токенов, сессии rewarded-рекламы и результаты начисления.
+/// Баланс токенов, Premium, сессии rewarded-рекламы и результаты начисления.
 class TokenStatus {
   const TokenStatus({
     required this.tokens,
@@ -12,7 +12,11 @@ class TokenStatus {
     required this.cooldownRemainingSeconds,
     required this.canWatchAd,
     this.activeAdSession,
-  });
+    this.premium = false,
+    this.premiumUntil,
+    this.premiumDaysLeft = 0,
+    int? effectiveCalculationCost,
+  }) : _effectiveCalculationCost = effectiveCalculationCost;
 
   final int tokens;
   final int calculationCost;
@@ -26,11 +30,23 @@ class TokenStatus {
   final bool canWatchAd;
   final ActiveAdSession? activeAdSession;
 
+  /// Активна ли подписка Premium.
+  final bool premium;
+  final String? premiumUntil;
+  final int premiumDaysLeft;
+
+  final int? _effectiveCalculationCost;
+
+  /// Сколько токенов спишется за расчёт сейчас (0 при активном Premium).
+  int get effectiveCalculationCost =>
+      _effectiveCalculationCost ?? calculationCost;
+
   factory TokenStatus.fromJson(Map<String, dynamic> json) {
     final active = json['active_ad_session'];
+    final calculationCost = _int(json['calculation_cost'], 1);
     return TokenStatus(
       tokens: _int(json['tokens']),
-      calculationCost: _int(json['calculation_cost'], 1),
+      calculationCost: calculationCost,
       adReward: _int(json['ad_reward'], 5),
       adDurationSeconds: _int(json['ad_duration_seconds'], 15),
       adCooldownSeconds: _int(json['ad_cooldown_seconds'], 30),
@@ -42,6 +58,12 @@ class TokenStatus {
       activeAdSession: active is Map<String, dynamic>
           ? ActiveAdSession.fromJson(active)
           : null,
+      premium: json['premium'] == true,
+      premiumUntil: json['premium_until']?.toString(),
+      premiumDaysLeft: _int(json['premium_days_left']),
+      effectiveCalculationCost: json['effective_calculation_cost'] == null
+          ? null
+          : _int(json['effective_calculation_cost']),
     );
   }
 
@@ -58,6 +80,10 @@ class TokenStatus {
     int? cooldownRemainingSeconds,
     bool? canWatchAd,
     ActiveAdSession? activeAdSession,
+    bool? premium,
+    String? premiumUntil,
+    int? premiumDaysLeft,
+    int? effectiveCalculationCost,
   }) {
     return TokenStatus(
       tokens: tokens ?? this.tokens,
@@ -72,6 +98,11 @@ class TokenStatus {
           cooldownRemainingSeconds ?? this.cooldownRemainingSeconds,
       canWatchAd: canWatchAd ?? this.canWatchAd,
       activeAdSession: activeAdSession ?? this.activeAdSession,
+      premium: premium ?? this.premium,
+      premiumUntil: premiumUntil ?? this.premiumUntil,
+      premiumDaysLeft: premiumDaysLeft ?? this.premiumDaysLeft,
+      effectiveCalculationCost:
+          effectiveCalculationCost ?? _effectiveCalculationCost,
     );
   }
 }

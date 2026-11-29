@@ -22,6 +22,9 @@
     FINHELL_AD_COOLDOWN_SECONDS      пауза между рекламами (30)
     FINHELL_AD_DAILY_LIMIT           лимит реклам в сутки (20)
     FINHELL_AD_SESSION_GRACE_SECONDS запас времени на завершение (300)
+
+Подписка Premium хранится в users.premium_until (Unix time). Пока подписка
+активна, расчёты не списывают токены, а реклама на сайте скрывается.
 """
 
 from __future__ import annotations
@@ -182,7 +185,8 @@ def _ensure_schema() -> None:
                     password_hash TEXT NOT NULL,
                     created_at TEXT NOT NULL,
                     last_login_at TEXT,
-                    tokens INTEGER NOT NULL DEFAULT 0
+                    tokens INTEGER NOT NULL DEFAULT 0,
+                    premium_until REAL NOT NULL DEFAULT 0
                 )
                 """
             )
@@ -193,6 +197,10 @@ def _ensure_schema() -> None:
             if "tokens" not in columns:
                 connection.execute(
                     "ALTER TABLE users ADD COLUMN tokens INTEGER NOT NULL DEFAULT 0"
+                )
+            if "premium_until" not in columns:
+                connection.execute(
+                    "ALTER TABLE users ADD COLUMN premium_until REAL NOT NULL DEFAULT 0"
                 )
             connection.execute(
                 """
@@ -327,14 +335,37 @@ def _clean_name(name: str) -> str:
     return " ".join((name or "").split())[:120]
 
 
-def _row_to_user(row: sqlite3.Row) -> Dict[str, Any]:
+def _premium_payload(until: float, now: float | None = None) -> Dict[str, Any]:
+    current = time.time() if now is None else now
+    value = max(0.0, float(until or 0.0))
+    active = value > current
     return {
+        "premium": active,
+        "premium_until": (
+            datetime.fromtimestamp(value, tz=timezone.utc).isoformat(
+                timespec="seconds"
+            )
+            if active
+            else None
+        ),
+        "premium_days_left": (
+            max(1, math.ceil((value - current) / (24 * 60 * 60)))
+            if active
+            else 0
+        ),
+    }
+
+
+def _row_to_user(row: sqlite3.Row) -> Dict[str, Any]:
+    payload = {
         "id": row["id"],
         "email": row["email"],
         "name": row["name"],
         "created_at": row["created_at"],
         "tokens": int(row["tokens"]),
     }
+    payload.update(_premium_payload(float(row["premium_until"] or 0.0)))
+    return payload
 
 
 def register(email: str, password: str, name: str = "") -> Tuple[Dict[str, Any], str]:
@@ -368,6 +399,9 @@ def register(email: str, password: str, name: str = "") -> Tuple[Dict[str, Any],
         "name": clean_name,
         "created_at": created_at,
         "tokens": 0,
+        "premium": False,
+        "premium_until": None,
+        "premium_days_left": 0,
     }
     return user, create_token(user_id, email)
 
@@ -409,6 +443,112 @@ def user_count() -> int:
     with closing(_connect()) as connection:
         row = connection.execute("SELECT COUNT(*) AS total FROM users").fetchone()
     return int(row["total"]) if row is not None else 0
+
+
+def premium_status(user_id: str) -> Dict[str, Any]:
+    """Активна ли подписка Premium и сколько дней осталось."""
+
+    _ensure_schema()
+    with closing(_connect()) as connection:
+        row = connection.execute(
+            "SELECT premium_until FROM users WHERE id = ?",
+            (user_id,),
+        ).fetchone()
+    if row is None:
+        raise ValidationError("Пользователь не найден.")
+    return _premium_payload(float(row["premium_until"] or 0.0))
+
+
+def is_premium(user_id: str) -> bool:
+    return bool(premium_status(user_id)["premium"])
+
+
+def token_balance(user_id: str) -> int:
+    _ensure_schema()
+    with closing(_connect()) as connection:
+        row = connection.execute(
+            "SELECT tokens FROM users WHERE id = ?",
+            (user_id,),
+        ).fetchone()
+    if row is None:
+        raise ValidationError("Пользователь не найден.")
+    return int(row["tokens"])
+
+
+def grant_tokens(
+    user_id: str,
+    amount: int,
+    kind: str = "purchase",
+    meta: str = "",
+) -> Dict[str, Any]:
+    """Начисляет токены за покупку или другую операцию."""
+
+    _ensure_schema()
+    amount = max(0, int(amount))
+    if amount == 0:
+        return {"tokens": token_balance(user_id), "granted": 0}
+    with closing(_connect()) as connection, connection:
+        cursor = connection.execute(
+            "UPDATE users SET tokens = tokens + ? WHERE id = ?",
+            (amount, user_id),
+        )
+        if cursor.rowcount == 0:
+            raise ValidationError("Пользователь не найден.")
+        row = connection.execute(
+            "SELECT tokens FROM users WHERE id = ?",
+            (user_id,),
+        ).fetchone()
+        balance = int(row["tokens"])
+        _log_transaction(connection, user_id, amount, balance, kind, meta)
+    return {"tokens": balance, "granted": amount}
+
+
+def activate_premium(user_id: str, days: int) -> Dict[str, Any]:
+    """Продлевает Premium на указанное число дней."""
+
+    _ensure_schema()
+    days = max(0, int(days))
+    if days <= 0:
+        return premium_status(user_id)
+    with closing(_connect()) as connection, connection:
+        row = connection.execute(
+            "SELECT premium_until FROM users WHERE id = ?",
+            (user_id,),
+        ).fetchone()
+        if row is None:
+            raise ValidationError("Пользователь не найден.")
+        now = time.time()
+        base = max(now, float(row["premium_until"] or 0.0))
+        until = base + days * 24 * 60 * 60
+        connection.execute(
+            "UPDATE users SET premium_until = ? WHERE id = ?",
+            (until, user_id),
+        )
+    return premium_status(user_id)
+
+
+def charge_calculation(
+    user_id: str,
+    kind: str = "calculation",
+    meta: str = "",
+) -> Dict[str, Any]:
+    """Списывает токены за расчёт, если не активен Premium."""
+
+    status = premium_status(user_id)
+    if status["premium"]:
+        return {
+            "tokens": token_balance(user_id),
+            "spent": 0,
+            "premium": True,
+        }
+    result = spend_tokens(
+        user_id,
+        CALCULATION_COST_TOKENS,
+        kind=kind,
+        meta=meta,
+    )
+    result["premium"] = False
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -460,12 +600,13 @@ def token_status(user_id: str) -> Dict[str, Any]:
     day_start = _utc_day_start(now)
     with closing(_connect()) as connection:
         row = connection.execute(
-            "SELECT tokens FROM users WHERE id = ?",
+            "SELECT tokens, premium_until FROM users WHERE id = ?",
             (user_id,),
         ).fetchone()
         if row is None:
             raise ValidationError("Пользователь не найден.")
         balance = int(row["tokens"])
+        premium = _premium_payload(float(row["premium_until"] or 0.0), now)
         ads_today = int(
             connection.execute(
                 """
@@ -499,6 +640,12 @@ def token_status(user_id: str) -> Dict[str, Any]:
     return {
         "tokens": balance,
         "calculation_cost": CALCULATION_COST_TOKENS,
+        "effective_calculation_cost": (
+            0 if premium["premium"] else CALCULATION_COST_TOKENS
+        ),
+        "premium": premium["premium"],
+        "premium_until": premium["premium_until"],
+        "premium_days_left": premium["premium_days_left"],
         "ad_reward": AD_REWARD_TOKENS,
         "ad_duration_seconds": AD_DURATION_SECONDS,
         "ad_cooldown_seconds": AD_COOLDOWN_SECONDS,

@@ -6,6 +6,7 @@
   <meta name="description" content="Оптимизатор капитала ФинХелл: три уровня риска, 10 000 сценариев Монте-Карло, стресс-тесты и AI-объяснения.">
   <title>Оптимизатор капитала — ФинХелл</title>
   <link rel="stylesheet" href="/static/optimizer.css?v=2.2.2">
+  <link rel="stylesheet" href="/static/billing.css?v=1.0.0">
 </head>
 <body>
 <div class="app">
@@ -25,6 +26,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><path d="M16 17l5-5-5-5M21 12H9"></path></svg>
         </button>
       </div>
+      <button class="premium-btn" id="premiumBtn" type="button" data-billing-open="premium" aria-label="Открыть Premium и тарифы" title="Premium и пакеты токенов">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9L12 3z"></path></svg>
+        <span data-premium-label>Premium</span>
+      </button>
       <button class="token-chip" id="tokenChip" type="button" hidden title="Баланс токенов. Нажмите, чтобы получить ещё">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v10M9.5 9.5h4a2 2 0 0 1 0 4h-4M9.5 13.5h5"></path></svg>
         <span class="token-chip-value" id="tokenBalance">0</span>
@@ -75,8 +80,11 @@
       </div>
     </section>
 
-    <!-- Рекламный слот: баннер. Сюда вставляется AdMob / Yandex Mobile Ads / RTB-баннер. -->
-    <section class="ad-banner" id="adBanner" aria-label="Рекламный слот">
+    <!-- Рекламный слот: AdSense / RTB. Скрывается на Premium. -->
+    <div class="ad-slot" data-ad-slot="top" hidden></div>
+
+    <!-- Rewarded-реклама: баннер. Сюда вставляется AdMob / Yandex Mobile Ads / RTB-баннер. -->
+    <section class="ad-banner is-rewarded" id="adBanner" aria-label="Рекламный слот">
       <span class="ad-banner-label">Реклама</span>
       <div class="ad-banner-copy">
         <strong>Токены — только за рекламу</strong>
@@ -572,6 +580,9 @@
         </div>
       </section>
     </div>
+
+    <section class="partner-offers" id="partnerOffers" hidden aria-label="Партнёрские предложения"></section>
+    <div class="ad-slot" data-ad-slot="bottom" hidden></div>
   </main>
 
   <footer>
@@ -625,6 +636,7 @@
         <div><span>Осталось сегодня</span><strong id="adRemaining">—</strong></div>
       </div>
       <button class="primary-btn ad-action" id="adStartBtn" type="button">Смотреть рекламу</button>
+      <button class="billing-ghost ad-buy" type="button" data-billing-open="tokens">Купить токены без рекламы</button>
       <p class="micro ad-note" id="adNote">Реклама длится 15 секунд. Награда начисляется только после полного просмотра.</p>
     </div>
   </div>
@@ -675,5 +687,6 @@
 <div class="toast" id="toast" hidden></div>
 
 <script src="/static/optimizer.js?v=2.2.0"></script>
+<script src="/static/billing.js?v=1.0.0"></script>
 </body>
 </html>

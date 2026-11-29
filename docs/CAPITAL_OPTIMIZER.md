@@ -27,11 +27,14 @@ AI-объяснениями и Sber-style интерфейсом.
 | Фоновые задания | работает | `optimizer/jobs.py` |
 | Авторизация по email | регистрация, вход, PBKDF2, HMAC-токены | `optimizer/auth.py` |
 | Токен-экономика и rewarded-реклама | 1 токен за расчёт, 5 за ролик, кулдаун и лимит на сервере | `optimizer/auth.py`, `optimizer/api.py` |
+| Пакеты токенов и Premium | 3 пакета, 2 плана, демо-оплата и ЮKassa, вебхук с проверкой платежа | `optimizer/billing.py`, `optimizer/billing_api.py` |
+| Монетизация в UI | тарифы, статус Premium, скрытие рекламы и партнёрских блоков | `static/billing.js`, `templates/billing_demo.html`, `mobile/lib/widgets/billing_sheet.dart` |
+| Реклама и офферы | AdSense или placeholder на сайте, слоты и офферы в приложении | `optimizer/billing.py`, `static/billing.js`, `mobile/lib/widgets/` |
 | Калькуляторы на сайте | 7 бесплатных расчётов: ипотека, кредит, вклад, ОФЗ, облигации, недвижимость, инфляция; меню-панель, налоги и инфляция отдельно | `templates/calculators.html`, `static/calculators.css`, `static/calculators.js` |
 | Калькуляторы в Flutter | 7 бесплатных вкладок: ипотека, кредит, вклад, ОФЗ, облигации, недвижимость, инфляция; налоги и инфляция отдельно | `mobile/lib/screens/calculators/` |
 | Sber-style веб-интерфейс | работает | `templates/optimizer.html`, `static/optimizer.css`, `static/optimizer.js` |
-| Flutter-клиент | вход, форма, токены, калькуляторы, результаты, графики, AI-чат; собирается в GitHub Actions | `mobile/` |
-| Тесты | 78 тестов, все проходят | `DefultCredit/tests/` |
+| Flutter-клиент | вход, форма, токены, Premium, калькуляторы, результаты, графики, AI-чат; собирается в GitHub Actions | `mobile/` |
+| Тесты | 86 тестов, все проходят | `DefultCredit/tests/` |
 
 ### Осознанные ограничения текущего стенда
 
@@ -553,11 +556,17 @@ LLM **не считает**. Расчётный движок формирует 
 - `lib/widgets/rewarded_ad_dialog.dart` — rewarded-реклама: старт, таймер,
   начисление, кулдаун и дневной лимит;
 - `lib/widgets/ad_banner_slot.dart` — баннерный слот с точкой интеграции
-  AdMob / Yandex Mobile Ads;
+  AdMob / Yandex Mobile Ads и ссылкой на Premium;
+- `lib/widgets/billing_sheet.dart` — нижний лист «Premium и токены»: каталог,
+  заказы, внешний браузер, проверка оплаты и демо-завершение;
+- `lib/widgets/partner_offers.dart` — партнёрские карточки из
+  `/api/v2/monetization`;
 - `lib/widgets/ai_chat.dart` — чат по `context_id` с историей;
-- `lib/models/token_models.dart` — баланс, сессии и результаты начисления;
+- `lib/models/token_models.dart` — баланс, Premium, сессии и результаты
+  начисления;
+- `lib/models/billing_models.dart` — тарифы, заказы и монетизационные блоки;
 - `lib/services/api_client.dart` — асинхронный расчёт, polling заданий,
-  Bearer-токен и токен-экономика;
+  Bearer-токен, токен-экономика и биллинг;
 - `lib/services/auth_store.dart` — сохранение токена и адреса сервера;
 - `lib/theme/sber_theme.dart` — светлая и тёмная темы.
 
@@ -566,6 +575,17 @@ LLM **не считает**. Расчётный движок формирует 
 экран входа, если сессии нет. Выход — в меню аккаунта в шапке. При нехватке
 токенов кнопка расчёта и ответ 402 открывают rewarded-окно; после начисления
 баланс обновляется, после расчёта — уменьшается на стоимость.
+
+Чип баланса открывает лист «Premium и токены». После `POST
+/api/v2/billing/checkout` приложение открывает `confirmation_url` во внешнем
+браузере (`url_launcher`). Когда пользователь возвращается, `AppLifecycleState
+.resumed` запускает проверку заказа, а кнопка «Проверить оплату» делает это
+вручную. В демо-режиме тот же заказ завершается через
+`/api/v2/billing/demo/{id}/complete`, чтобы локальная проверка не зависела от
+доступности браузера. После успеха `/api/v2/tokens` обновляет Premium, а
+баннер и партнёрские карточки исчезают. При активном Premium
+`effective_calculation_cost = 0`, поэтому проверка баланса и списание
+пропускаются.
 
 ### Калькуляторы в приложении
 
@@ -646,11 +666,12 @@ curl http://127.0.0.1:8002/api/v2/auth/me \
 Экономика хранится в тех же SQLite-таблицах, что и пользователи:
 
 - `users.tokens` — текущий баланс;
+- `users.premium_until` — Unix time окончания Premium (0 — подписки нет);
 - `token_transactions` — журнал начислений, списаний и возвратов;
 - `ad_sessions` — сессии показа: `started` → `completed` / `expired`.
 
 ```bash
-# статус: баланс, стоимость расчёта, кулдаун, дневной лимит
+# статус: баланс, Premium, стоимость расчёта, кулдаун, дневной лимит
 curl http://127.0.0.1:8002/api/v2/tokens \
   -H "Authorization: Bearer <token>"
 
@@ -688,6 +709,64 @@ curl -X POST http://127.0.0.1:8002/api/v2/tokens/ad/complete \
 подключите серверную верификацию показа (AdMob SSV, Yandex Mobile Ads
 server-side verification) или одноразовый токен рекламной сети, иначе клиент
 теоретически может вызвать `complete` без реального просмотра.
+
+### Тарифы, Premium и оплата
+
+Каталог и заказы живут в `optimizer/billing.py`, HTTP-маршруты — в
+`optimizer/billing_api.py`. Провайдер выбирается автоматически: ЮKassa, если
+заданы `FINHELL_YOOKASSA_SHOP_ID` и `FINHELL_YOOKASSA_SECRET_KEY`, иначе
+демо-режим. `FINHELL_PAYMENT_PROVIDER=demo|yookassa` форсирует режим.
+
+| Товар | Цена | Что даёт |
+|---|---:|---|
+| `tokens_50` | 149 ₽ | 50 токенов |
+| `tokens_150` | 349 ₽ | 150 токенов |
+| `tokens_500` | 990 ₽ | 500 токенов |
+| `premium_1m` | 399 ₽ | 30 дней Premium |
+| `premium_12m` | 2 990 ₽ | 365 дней Premium |
+
+```bash
+# каталог (публично)
+curl http://127.0.0.1:8002/api/v2/billing/catalog
+
+# статус: баланс, Premium и последние заказы
+curl http://127.0.0.1:8002/api/v2/billing/status \
+  -H "Authorization: Bearer <token>"
+
+# создать заказ
+curl -X POST http://127.0.0.1:8002/api/v2/billing/checkout \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <token>" \
+  -d '{"product_id": "tokens_150", "return_path": "/optimizer"}'
+
+# статус заказа
+curl http://127.0.0.1:8002/api/v2/billing/orders/<order_id> \
+  -H "Authorization: Bearer <token>"
+
+# завершить демо-платёж
+curl -X POST http://127.0.0.1:8002/api/v2/billing/demo/<order_id>/complete \
+  -H "Content-Type: application/json" \
+  -d '{"token": "<demo_token>"}'
+```
+
+`checkout` возвращает `confirmation_url` и (в демо) `demo_token`.
+Демо-токен хранится в БД только как SHA-256 хеш; страница
+`/billing/demo/{order_id}?token=...` показывает брендированную форму и
+завершает заказ. Начисление идемпотентно: повторный `complete` не удваивает
+токены или срок Premium.
+
+Для ЮKassa сервер создаёт платёж с `metadata.order_id` и `Idempotence-Key`,
+а `POST /api/v2/billing/webhook/yookassa` принимает уведомление. Перед
+начислением сервер повторно запрашивает платёж через API ЮKassa и проверяет
+статус `succeeded`, `paid`, сумму, валюту и `order_id`. Ошибка проверки
+возвращает 400, неизвестный заказ — 200 `ignored`, чтобы ЮKassa не повторяла
+уведомление бесконечно. Секреты и публичный адрес задаются только через
+окружение; в коде их нет.
+
+`GET /api/v2/monetization` публично отдаёт `ads` (включены ли слоты, режим
+`adsense`/`placeholder`, client и slot id) и `offers` — партнёрские карточки
+из `FINHELL_PARTNER_OFFERS_JSON` либо официальные ссылки банков по умолчанию.
+Сайт и приложение скрывают оба блока при активном Premium.
 
 ### Health
 

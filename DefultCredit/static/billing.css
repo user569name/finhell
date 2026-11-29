@@ -1,0 +1,807 @@
+/* ==================================================================
+   ФинХелл · монетизация
+   Premium, пакеты токенов, рекламные слоты и партнёрские блоки.
+   База и переменные — optimizer.css, здесь только слой монетизации.
+   ================================================================== */
+
+/* ------------------------------------------------------------------ */
+/* Premium в шапке                                                    */
+/* ------------------------------------------------------------------ */
+
+.premium-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  height: 40px;
+  padding: 0 13px;
+  border: 1px solid color-mix(in srgb, var(--amber) 48%, var(--line));
+  border-radius: 999px;
+  background:
+    linear-gradient(135deg,
+      var(--surface),
+      color-mix(in srgb, var(--amber-soft) 82%, var(--surface)));
+  color: #8a5a00;
+  font-size: 12.5px;
+  font-weight: 850;
+  letter-spacing: -0.01em;
+  box-shadow: var(--shadow-soft);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.premium-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--amber);
+  box-shadow: var(--shadow);
+}
+
+.premium-btn:active { transform: translateY(0); }
+
+.premium-btn svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.premium-btn.is-premium {
+  border-color: color-mix(in srgb, var(--green) 42%, var(--line));
+  background:
+    linear-gradient(135deg,
+      var(--surface),
+      color-mix(in srgb, var(--green-soft) 82%, var(--surface)));
+  color: var(--green-dark);
+}
+
+html[data-theme="dark"] .premium-btn { color: #ffd27a; }
+html[data-theme="dark"] .premium-btn.is-premium { color: var(--green-2); }
+
+/* ------------------------------------------------------------------ */
+/* Рекламные слоты                                                    */
+/* ------------------------------------------------------------------ */
+
+.ad-slot {
+  margin: 18px 0 0;
+  min-width: 0;
+}
+
+.ad-slot[hidden] { display: none; }
+
+.ad-slot-label {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: var(--amber-soft);
+  color: #8a5a00;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+html[data-theme="dark"] .ad-slot-label { color: #ffd27a; }
+
+.ad-slot ins {
+  display: block;
+  min-height: 90px;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.ad-placeholder {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 18px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 18px;
+  background:
+    linear-gradient(100deg,
+      color-mix(in srgb, var(--surface) 94%, transparent),
+      color-mix(in srgb, var(--green-soft) 58%, transparent));
+}
+
+.ad-placeholder-copy { min-width: 0; }
+
+.ad-placeholder-copy > span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted-2);
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.ad-placeholder-copy strong {
+  display: block;
+  font-size: 13.5px;
+  letter-spacing: -0.01em;
+}
+
+.ad-placeholder-copy p {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.ad-placeholder .billing-ghost {
+  margin-left: auto;
+  flex: none;
+}
+
+.ad-buy {
+  width: 100%;
+  margin-top: 8px;
+}
+
+/* Premium скрывает рекламу на всех страницах */
+body.has-premium .ad-slot,
+body.has-premium .ad-banner.is-rewarded { display: none !important; }
+
+/* ------------------------------------------------------------------ */
+/* Партнёрские предложения                                            */
+/* ------------------------------------------------------------------ */
+
+.partner-offers {
+  margin: 36px 0 6px;
+  padding: clamp(18px, 2.6vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  background:
+    radial-gradient(560px 260px at 100% 0%, color-mix(in srgb, var(--green-soft) 70%, transparent), transparent 66%),
+    var(--surface);
+  box-shadow: var(--shadow-soft);
+}
+
+.partner-offers[hidden] { display: none; }
+
+.offers-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  margin-bottom: 14px;
+}
+
+.offers-kicker {
+  display: block;
+  color: var(--muted-2);
+  font-size: 9.5px;
+  font-weight: 850;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.partner-offers h2 {
+  margin-top: 5px;
+  font-size: clamp(19px, 2.2vw, 26px);
+  letter-spacing: -0.035em;
+  line-height: 1.12;
+}
+
+.offers-mark {
+  flex: none;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--amber-soft);
+  color: #8a5a00;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+html[data-theme="dark"] .offers-mark { color: #ffd27a; }
+
+.offers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.offer-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.offer-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--green) 38%, var(--line));
+  box-shadow: var(--shadow-soft);
+}
+
+.offer-tag {
+  align-self: flex-start;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.offer-card strong {
+  margin-top: 2px;
+  font-size: 15px;
+  letter-spacing: -0.015em;
+}
+
+.offer-card p {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.offer-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: auto;
+  padding-top: 10px;
+  color: var(--green-dark);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.offer-link span { transition: transform 0.18s ease; }
+.offer-card:hover .offer-link span { transform: translateX(3px); }
+
+.offers-disclosure {
+  margin-top: 12px;
+  color: var(--muted-2);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+/* ------------------------------------------------------------------ */
+/* Модальное окно тарифов                                             */
+/* ------------------------------------------------------------------ */
+
+body.billing-open { overflow: hidden; }
+
+.billing-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 130;
+  display: grid;
+  place-items: center;
+  padding: clamp(10px, 3vw, 28px);
+}
+
+.billing-modal[hidden] { display: none; }
+
+.billing-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 12, 7, 0.62);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+  animation: billing-fade 0.18s ease both;
+}
+
+.billing-dialog {
+  position: relative;
+  width: min(920px, 100%);
+  max-height: min(92vh, 920px);
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  background: var(--surface);
+  box-shadow: 0 40px 110px rgba(0, 0, 0, 0.36);
+  animation: billing-rise 0.24s ease both;
+  overscroll-behavior: contain;
+}
+
+.billing-head {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 22px 24px 16px;
+  background: color-mix(in srgb, var(--surface) 93%, transparent);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.billing-kicker {
+  display: inline-block;
+  margin-bottom: 5px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--amber-soft);
+  color: #8a5a00;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+html[data-theme="dark"] .billing-kicker { color: #ffd27a; }
+
+.billing-head h3 {
+  font-size: clamp(21px, 2.4vw, 26px);
+  letter-spacing: -0.04em;
+}
+
+.billing-head p {
+  margin-top: 5px;
+  max-width: 560px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.billing-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 21px;
+  line-height: 1;
+}
+
+.billing-close:hover { background: var(--surface-2); }
+
+.billing-tabs {
+  display: inline-grid;
+  grid-auto-flow: column;
+  gap: 4px;
+  margin: 14px 24px 0;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+.billing-tab {
+  min-width: 108px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 800;
+  transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.billing-tab.is-active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-soft);
+}
+
+.billing-body { padding: 16px 24px 24px; }
+
+/* Форма входа внутри тарифов */
+.billing-auth {
+  margin-bottom: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface-2);
+}
+
+.billing-auth[hidden] { display: none; }
+
+.billing-auth-head { margin-bottom: 12px; }
+.billing-auth-head strong {
+  display: block;
+  font-size: 14px;
+  letter-spacing: -0.015em;
+}
+.billing-auth-head span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.billing-auth-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.billing-auth-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.billing-auth-form label[hidden] { display: none; }
+
+.billing-auth-form input {
+  width: 100%;
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  outline: none;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.billing-auth-form input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 17%, transparent);
+}
+
+#billingNameField,
+.billing-auth-actions { grid-column: 1 / -1; }
+
+.billing-auth-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.billing-primary,
+.billing-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: 800;
+  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+.billing-primary {
+  border: 0;
+  background: linear-gradient(135deg, var(--green-2), var(--green-dark));
+  color: #fff;
+  box-shadow: 0 8px 20px rgba(33, 160, 56, 0.24);
+}
+
+.billing-primary:hover { transform: translateY(-1px); }
+.billing-primary:disabled { opacity: 0.65; transform: none; cursor: wait; }
+
+.billing-ghost {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.billing-ghost:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.billing-small { min-height: 34px; padding: 0 12px; font-size: 11.5px; border-radius: 10px; }
+
+.billing-error {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: var(--red-soft);
+  color: var(--red);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.billing-error[hidden] { display: none; }
+
+/* Статус */
+.billing-status { display: grid; gap: 8px; }
+
+.billing-state {
+  display: grid;
+  gap: 3px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-2);
+}
+
+.billing-state.is-premium {
+  border-color: color-mix(in srgb, var(--green) 38%, var(--line));
+  background:
+    linear-gradient(120deg,
+      var(--green-soft),
+      color-mix(in srgb, var(--surface) 58%, var(--green-soft)));
+}
+
+.billing-state.is-free {
+  background:
+    linear-gradient(120deg,
+      var(--surface-2),
+      color-mix(in srgb, var(--surface) 74%, var(--surface-2)));
+}
+
+.billing-state-label {
+  color: var(--muted-2);
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.billing-state strong {
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+
+.billing-state small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+/* Карточки тарифов */
+.billing-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(224px, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.billing-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface-2);
+}
+
+.billing-card.is-featured {
+  border-color: color-mix(in srgb, var(--green) 42%, var(--line));
+  background:
+    linear-gradient(160deg,
+      var(--surface),
+      color-mix(in srgb, var(--green-soft) 72%, var(--surface)));
+  box-shadow: var(--shadow-soft);
+}
+
+.billing-card-badge {
+  position: absolute;
+  top: -9px;
+  right: 14px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: linear-gradient(135deg, var(--amber), #d98a00);
+  color: #3a2600;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  box-shadow: 0 6px 14px rgba(217, 138, 0, 0.24);
+}
+
+.billing-card-kind {
+  color: var(--muted-2);
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.billing-card h4 {
+  margin-top: 4px;
+  font-size: 18px;
+  letter-spacing: -0.03em;
+}
+
+.billing-card-top p {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.billing-price {
+  margin-top: 12px;
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 850;
+  letter-spacing: -0.05em;
+  line-height: 1;
+}
+
+.billing-price small {
+  margin-left: 3px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.billing-card-desc {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.billing-features {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.billing-features li {
+  position: relative;
+  padding-left: 20px;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.billing-features li::before {
+  content: "✓";
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--green-dark);
+  font-weight: 850;
+}
+
+.billing-buy {
+  width: 100%;
+  min-height: 42px;
+  margin-top: auto;
+  border: 1px solid color-mix(in srgb, var(--green) 34%, var(--line));
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--green-dark);
+  font-size: 12.5px;
+  font-weight: 850;
+  transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+}
+
+.billing-buy:hover {
+  transform: translateY(-1px);
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+
+.billing-buy:disabled { opacity: 0.6; transform: none; cursor: wait; }
+
+.billing-card.is-featured .billing-buy {
+  border: 0;
+  background: linear-gradient(135deg, var(--green-2), var(--green-dark));
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(33, 160, 56, 0.22);
+}
+
+.billing-empty {
+  grid-column: 1 / -1;
+  padding: 22px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 18px;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.billing-fineprint {
+  margin-top: 14px;
+  color: var(--muted-2);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+/* Уведомление */
+.billing-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  z-index: 160;
+  width: max-content;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.4;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.22);
+  transform: translateX(-50%);
+  animation: billing-toast-in 0.2s ease both;
+}
+
+.billing-toast[hidden] { display: none; }
+.billing-toast.is-success {
+  border-color: color-mix(in srgb, var(--green) 42%, var(--line));
+  background: var(--green-soft);
+  color: var(--green-deep);
+}
+.billing-toast.is-error {
+  border-color: color-mix(in srgb, var(--red) 42%, var(--line));
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+html[data-theme="dark"] .billing-toast.is-success { color: var(--green-2); }
+
+@keyframes billing-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes billing-rise {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes billing-toast-in {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* ------------------------------------------------------------------ */
+/* Адаптивность                                                       */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 860px) {
+  .billing-auth-form { grid-template-columns: 1fr; }
+  .billing-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+}
+
+@media (max-width: 680px) {
+  .premium-btn { padding: 0 11px; gap: 5px; }
+  .billing-head { padding: 18px 18px 14px; }
+  .billing-tabs { margin: 12px 18px 0; }
+  .billing-body { padding: 14px 18px 20px; }
+  .billing-dialog { border-radius: 24px; }
+  .billing-grid { grid-template-columns: 1fr; }
+  .billing-card { padding: 16px; }
+  .ad-placeholder { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .ad-placeholder .billing-ghost { margin-left: 0; }
+  .offers-head { flex-direction: column; gap: 8px; }
+  .offers-mark { align-self: flex-start; }
+  .partner-offers { border-radius: 24px; }
+}
+
+@media (max-width: 480px) {
+  [data-premium-label] { display: none; }
+  .premium-btn { width: 40px; padding: 0; justify-content: center; }
+  .billing-modal { padding: 8px; }
+  .billing-dialog { max-height: 94vh; }
+  .billing-tabs { display: grid; grid-template-columns: 1fr 1fr; width: calc(100% - 36px); }
+  .billing-tab { min-width: 0; }
+  .billing-auth-actions { flex-direction: column; align-items: stretch; }
+  .billing-auth-actions .billing-primary,
+  .billing-auth-actions .billing-ghost { width: 100%; }
+  .billing-toast { bottom: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .billing-dialog,
+  .billing-backdrop,
+  .billing-toast {
+    animation: none !important;
+  }
+}

@@ -368,6 +368,9 @@ class AuthUser(BaseModel):
     name: str = ""
     created_at: str
     tokens: int = 0
+    premium: bool = False
+    premium_until: Optional[str] = None
+    premium_days_left: int = 0
 
 
 class AuthResponse(BaseModel):
@@ -389,10 +392,14 @@ class ActiveAdSession(BaseModel):
 
 
 class TokenStatus(BaseModel):
-    """Баланс токенов и параметры rewarded-рекламы."""
+    """Баланс токенов, Premium и параметры rewarded-рекламы."""
 
     tokens: int
     calculation_cost: int
+    effective_calculation_cost: int = 0
+    premium: bool = False
+    premium_until: Optional[str] = None
+    premium_days_left: int = 0
     ad_reward: int
     ad_duration_seconds: int
     ad_cooldown_seconds: int
@@ -427,6 +434,102 @@ class AdCompleteResponse(BaseModel):
     tokens: int
     ads_today: int
     ads_remaining: int
+
+
+class BillingProduct(BaseModel):
+    id: str
+    kind: Literal["tokens", "premium"]
+    title: str
+    subtitle: str = ""
+    description: str = ""
+    price: float
+    price_kopecks: int
+    price_label: str
+    currency: str = "RUB"
+    tokens: int = 0
+    days: int = 0
+    badge: str = ""
+    features: List[str] = Field(default_factory=list)
+
+
+class BillingCatalog(BaseModel):
+    provider: Literal["demo", "yookassa"]
+    demo: bool
+    currency: str
+    products: List[BillingProduct]
+    premium_benefits: List[str]
+    premium_from_label: str
+
+
+class CheckoutRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    product_id: str = Field(..., min_length=1, max_length=80)
+    return_path: str = Field("/optimizer", max_length=80)
+
+
+class BillingOrder(BaseModel):
+    id: str
+    product_id: str
+    product_kind: str
+    title: str
+    amount: float
+    amount_kopecks: int
+    price_label: str
+    currency: str
+    status: str
+    provider: str
+    demo: bool = False
+    return_path: str = "/optimizer"
+    created_at: str
+    paid_at: Optional[str] = None
+    credited_at: Optional[str] = None
+    confirmation_url: Optional[str] = None
+    demo_token: Optional[str] = None
+    tokens: Optional[int] = None
+    premium: Optional[bool] = None
+    premium_until: Optional[str] = None
+    premium_days_left: Optional[int] = None
+    already_credited: Optional[bool] = None
+
+
+class BillingStatus(BaseModel):
+    tokens: int
+    premium: bool
+    premium_until: Optional[str] = None
+    premium_days_left: int = 0
+    calculation_cost: int
+    effective_calculation_cost: int
+    orders: List[BillingOrder] = Field(default_factory=list)
+
+
+class DemoCompleteRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    token: str = Field(..., min_length=8, max_length=200)
+
+
+class PartnerOffer(BaseModel):
+    id: str
+    tag: str
+    title: str
+    subtitle: str = ""
+    url: str
+    affiliate: bool = False
+
+
+class AdsConfig(BaseModel):
+    enabled: bool
+    mode: Literal["adsense", "placeholder"]
+    adsense_client: str = ""
+    slots: Dict[str, str] = Field(default_factory=dict)
+
+
+class MonetizationResponse(BaseModel):
+    ads: AdsConfig
+    offers: List[PartnerOffer]
+    disclosure: str
+    premium_benefits: List[str]
 
 
 class AIContextRequest(BaseModel):
