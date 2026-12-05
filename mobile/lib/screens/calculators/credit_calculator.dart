@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../models/calculator_models.dart';
-import '../../theme/sber_theme.dart';
 import '../../widgets/calculator_widgets.dart';
 
 class CreditCalculator extends StatefulWidget {
