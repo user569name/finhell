@@ -60,6 +60,7 @@ class _MortgageCalculatorState extends State<MortgageCalculator>
       subtitle: 'Платёж, переплата, вычет и реальная стоимость',
       icon: Icons.apartment_outlined,
       accent: SberColors.greenDark,
+      showHeader: false,
       children: [
         CalcCard(
           title: 'Параметры ипотеки',

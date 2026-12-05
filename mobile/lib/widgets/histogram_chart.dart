@@ -102,9 +102,9 @@ class HistogramChart extends StatelessWidget {
                         toY: bins[index].count,
                         width: 7,
                         color: bins[index].from < p5
-                            ? SberColors.red.withOpacity(0.75)
-                            : SberColors.green.withOpacity(
-                                0.45 + 0.55 * (index / bins.length),
+                            ? SberColors.red.withValues(alpha: 0.75)
+                            : SberColors.green.withValues(
+                                alpha: 0.45 + 0.55 * (index / bins.length),
                               ),
                         borderRadius: const BorderRadius.vertical(
                           top: Radius.circular(2),
@@ -159,7 +159,7 @@ class _Stat extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.5),
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(

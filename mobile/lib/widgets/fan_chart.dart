@@ -55,7 +55,7 @@ class FanChart extends StatelessWidget {
                 BetweenBarsData(
                   fromIndex: 0,
                   toIndex: 2,
-                  color: SberColors.green.withOpacity(0.16),
+                  color: SberColors.green.withValues(alpha: 0.16),
                 ),
               ],
               lineBarsData: [
@@ -87,7 +87,7 @@ class FanChart extends StatelessWidget {
                 LineChartBarData(
                   spots: spots((point) => point.contributed),
                   isCurved: false,
-                  color: theme.colorScheme.onSurfaceVariant.withOpacity(0.65),
+                  color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.65),
                   barWidth: 1.4,
                   dashArray: [6, 4],
                   dotData: const FlDotData(show: false),
@@ -146,7 +146,7 @@ class FanChart extends StatelessWidget {
                 drawVerticalLine: false,
                 horizontalInterval: yInterval,
                 getDrawingHorizontalLine: (value) => FlLine(
-                  color: theme.colorScheme.outlineVariant.withOpacity(0.4),
+                  color: theme.colorScheme.outlineVariant.withValues(alpha: 0.4),
                   strokeWidth: 1,
                   dashArray: [4, 4],
                 ),
@@ -162,11 +162,11 @@ class FanChart extends StatelessWidget {
           children: [
             _Legend(color: SberColors.green, text: 'Медиана P50'),
             _Legend(
-              color: SberColors.green.withOpacity(0.3),
+              color: SberColors.green.withValues(alpha: 0.3),
               text: 'Коридор P5–P95',
             ),
             _Legend(
-              color: theme.colorScheme.onSurfaceVariant.withOpacity(0.6),
+              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
               text: 'Внесённые деньги',
               dashed: true,
             ),

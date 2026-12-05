@@ -58,6 +58,7 @@ class _CreditCalculatorState extends State<CreditCalculator>
       subtitle: 'Платёж, полная стоимость и реальная нагрузка',
       icon: Icons.request_quote_outlined,
       accent: kTaxAccent,
+      showHeader: false,
       children: [
         CalcCard(
           title: 'Параметры кредита',

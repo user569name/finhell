@@ -61,6 +61,7 @@ class _OfzCalculatorState extends State<OfzCalculator>
       subtitle: 'Купонный доход, цена покупки и налоги',
       icon: Icons.account_balance_outlined,
       accent: SberColors.greenDark,
+      showHeader: false,
       children: [
         CalcCard(
           title: 'Параметры ОФЗ',

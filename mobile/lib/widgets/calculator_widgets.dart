@@ -49,6 +49,7 @@ class CalculatorTab extends StatelessWidget {
     required this.icon,
     required this.accent,
     required this.children,
+    this.showHeader = true,
   });
 
   final String title;
@@ -57,54 +58,62 @@ class CalculatorTab extends StatelessWidget {
   final Color accent;
   final List<Widget> children;
 
+  /// Заголовок можно скрыть, когда экран уже показывает AppBar с названием.
+  final bool showHeader;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 32),
+      padding: EdgeInsets.fromLTRB(20, showHeader ? 10 : 14, 20, 32),
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       children: [
-        Row(
-          children: [
-            Container(
-              width: 50,
-              height: 50,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(17),
-                gradient: LinearGradient(
-                  colors: [accent.withOpacity(0.18), accent.withOpacity(0.05)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+        if (showHeader) ...[
+          Row(
+            children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(17),
+                  gradient: LinearGradient(
+                    colors: [
+                      accent.withValues(alpha: 0.18),
+                      accent.withValues(alpha: 0.05),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  border: Border.all(color: accent.withValues(alpha: 0.3)),
                 ),
-                border: Border.all(color: accent.withOpacity(0.3)),
+                child: Icon(icon, color: accent, size: 25),
               ),
-              child: Icon(icon, color: accent, size: 25),
-            ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: theme.textTheme.headlineSmall?.copyWith(
-                      fontSize: 23,
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontSize: 23,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      height: 1.35,
+                    const SizedBox(height: 3),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        height: 1.35,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
+            ],
+          ),
+          const SizedBox(height: 16),
+        ],
         ...children,
         const SizedBox(height: 14),
         const CalculatorDisclaimer(),
@@ -248,7 +257,7 @@ class ResultHero extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: SberColors.green.withOpacity(0.22),
+            color: SberColors.green.withValues(alpha: 0.22),
             blurRadius: 24,
             offset: const Offset(0, 12),
           ),
@@ -264,7 +273,7 @@ class ResultHero extends StatelessWidget {
               height: 150,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.06),
+                color: Colors.white.withValues(alpha: 0.06),
               ),
             ),
           ),
@@ -394,9 +403,9 @@ class _MetricCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(13, 12, 13, 12),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(17),
-        color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.45),
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.45),
         border: Border.all(
-          color: theme.colorScheme.outlineVariant.withOpacity(0.45),
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.45),
         ),
       ),
       child: Column(
@@ -455,7 +464,7 @@ class TaxCard extends StatelessWidget {
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
-        side: BorderSide(color: accent.withOpacity(0.35)),
+        side: BorderSide(color: accent.withValues(alpha: 0.35)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -469,7 +478,7 @@ class TaxCard extends StatelessWidget {
                   height: 38,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(13),
-                    color: accent.withOpacity(0.13),
+                    color: accent.withValues(alpha: 0.13),
                   ),
                   child: Icon(
                     Icons.receipt_long_outlined,
@@ -491,7 +500,7 @@ class TaxCard extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
-                    color: accent.withOpacity(0.12),
+                    color: accent.withValues(alpha: 0.12),
                   ),
                   child: Text(
                     badge,
@@ -508,7 +517,7 @@ class TaxCard extends StatelessWidget {
             for (final row in breakdown.rows) _BreakdownRow(row: row),
             Divider(
               height: 18,
-              color: theme.colorScheme.outlineVariant.withOpacity(0.6),
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
             ),
             Row(
               children: [
@@ -561,7 +570,7 @@ class InflationCard extends StatelessWidget {
     return Card(
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(24),
-        side: BorderSide(color: kInflationAccent.withOpacity(0.3)),
+        side: BorderSide(color: kInflationAccent.withValues(alpha: 0.3)),
       ),
       child: Padding(
         padding: const EdgeInsets.all(18),
@@ -575,7 +584,7 @@ class InflationCard extends StatelessWidget {
                   height: 38,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(13),
-                    color: kInflationAccent.withOpacity(0.12),
+                    color: kInflationAccent.withValues(alpha: 0.12),
                   ),
                   child: const Icon(
                     Icons.trending_down,
@@ -611,7 +620,7 @@ class InflationCard extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(999),
-                    color: kInflationAccent.withOpacity(0.1),
+                    color: kInflationAccent.withValues(alpha: 0.1),
                   ),
                   child: Text(
                     badgeText,

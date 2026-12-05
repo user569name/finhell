@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../models/auth_models.dart';
 import '../models/billing_models.dart';
-import '../models/optimizer_models.dart';
 import '../models/token_models.dart';
 import '../services/api_client.dart';
 import '../theme/sber_theme.dart';
@@ -11,6 +10,7 @@ import '../widgets/billing_sheet.dart';
 import '../widgets/partner_offers.dart';
 import '../widgets/rewarded_ad_dialog.dart';
 import 'calculators_screen.dart';
+import 'profile_screen.dart';
 import 'results_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -36,9 +36,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final _scaffoldKey = GlobalKey<ScaffoldState>();
   int _tab = 0;
-  int _calcIndex = 0;
 
   final _capital = TextEditingController(text: '500000');
   final _monthly = TextEditingController(text: '20000');
@@ -81,7 +79,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   double _number(TextEditingController controller, [double fallback = 0]) {
-    final raw = controller.text.trim().replaceAll(',', '.');
+    final raw = controller.text
+        .trim()
+        .replaceAll(' ', '')
+        .replaceAll('\u00A0', '')
+        .replaceAll(',', '.');
     return double.tryParse(raw) ?? fallback;
   }
 
@@ -116,7 +118,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _refreshTokens() async {
     final request = ++_tokenRequest;
-    setState(() => _tokensLoading = true);
+    if (mounted) setState(() => _tokensLoading = true);
     try {
       final status = await widget.api.fetchTokenStatus();
       if (!mounted || request != _tokenRequest) return;
@@ -205,6 +207,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _run() async {
     if (_loading) return;
+    if (_number(_capital) <= 0 && _number(_monthly) <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Укажите стартовый капитал или пополнение в месяц.'),
+        ),
+      );
+      return;
+    }
     final cost =
         _tokens?.effectiveCalculationCost ?? _tokens?.calculationCost ?? 1;
     if (_tokens != null && !_tokens!.premium && _tokens!.tokens < cost) {
@@ -229,7 +239,11 @@ class _HomeScreenState extends State<HomeScreen> {
           _message = job.message;
         });
         if (job.status == 'done' && job.result != null) {
-          setState(() => _loading = false);
+          setState(() {
+            _loading = false;
+            _progress = 0;
+            _message = '';
+          });
           await _refreshTokens();
           if (!mounted) return;
           await Navigator.of(context).push(
@@ -250,7 +264,11 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     } on ApiException catch (error) {
       if (!mounted) return;
-      setState(() => _loading = false);
+      setState(() {
+        _loading = false;
+        _progress = 0;
+        _message = '';
+      });
       await _refreshTokens();
       if (!mounted) return;
       if (error.isInsufficientTokens) {
@@ -262,7 +280,11 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     } catch (error) {
       if (!mounted) return;
-      setState(() => _loading = false);
+      setState(() {
+        _loading = false;
+        _progress = 0;
+        _message = '';
+      });
       await _refreshTokens();
       if (!mounted) return;
       ScaffoldMessenger.of(context)
@@ -278,6 +300,7 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text('Адрес сервера'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
               'Укажите адрес, по которому доступен FastAPI. '
@@ -330,293 +353,302 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      key: _scaffoldKey,
-      drawer: _calculatorDrawer(theme),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          tooltip: 'Калькуляторы',
-          icon: const Icon(Icons.menu),
-          onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-        ),
-        titleSpacing: 8,
-        title: Row(
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(12),
-                gradient: const LinearGradient(
-                  colors: [SberColors.greenBright, SberColors.greenDark],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-              ),
-              alignment: Alignment.center,
-              child: const Text(
-                'Ф',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            const SizedBox(width: 10),
-            const Text(
-              'ФинХелл',
-              style: TextStyle(fontWeight: FontWeight.w800),
-            ),
-          ],
-        ),
-        actions: [
-          _tokenChip(theme),
-          const SizedBox(width: 2),
-          IconButton(
-            tooltip: 'Светлая / тёмная тема',
-            onPressed: widget.onToggleTheme,
-            icon: Icon(widget.isDark ? Icons.light_mode : Icons.dark_mode),
-          ),
-          PopupMenuButton<String>(
-            tooltip: 'Аккаунт',
-            icon: const Icon(Icons.account_circle_outlined),
-            onSelected: (value) async {
-              if (value == 'premium') {
-                await _openBillingSheet();
-              } else if (value == 'server') {
-                await _editServer();
-              } else if (value == 'logout') {
-                await widget.onLogout();
-              }
+      appBar: _appBar(theme),
+      body: IndexedStack(
+        index: _tab,
+        children: [
+          _planTab(theme),
+          const CalculatorsScreen(),
+          ProfileScreen(
+            api: widget.api,
+            user: widget.user,
+            tokens: _tokens,
+            isDark: widget.isDark,
+            onToggleTheme: widget.onToggleTheme,
+            onRefreshTokens: _refreshTokens,
+            onWatchAd: () {
+              _openAdDialog();
             },
-            itemBuilder: (context) => [
-              PopupMenuItem<String>(
-                enabled: false,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      widget.user.displayName,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13,
-                      ),
-                    ),
-                    if (widget.user.name.trim().isNotEmpty)
-                      Text(
-                        widget.user.email,
-                        style: const TextStyle(fontSize: 11),
-                      ),
-                  ],
+            onEditServer: _editServer,
+            onLogout: widget.onLogout,
+          ),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (value) {
+          FocusScope.of(context).unfocus();
+          setState(() => _tab = value);
+          if (value == 0 || value == 2) _refreshTokens();
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.insights_outlined),
+            selectedIcon: Icon(Icons.insights),
+            label: 'План',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.grid_view_outlined),
+            selectedIcon: Icon(Icons.grid_view),
+            label: 'Калькуляторы',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            selectedIcon: Icon(Icons.person),
+            label: 'Профиль',
+          ),
+        ],
+      ),
+    );
+  }
+
+  AppBar _appBar(ThemeData theme) {
+    final subtitle = switch (_tab) {
+      0 => 'планировщик капитала',
+      1 => 'бесплатные расчёты',
+      _ => 'аккаунт и настройки',
+    };
+    return AppBar(
+      toolbarHeight: 64,
+      title: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(11),
+              gradient: const LinearGradient(
+                colors: [SberColors.greenBright, SberColors.greenDark],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            alignment: Alignment.center,
+            child: const Text(
+              'Ф',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'ФинХелл',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontSize: 16,
+                  height: 1.15,
                 ),
               ),
-              const PopupMenuDivider(),
-              const PopupMenuItem<String>(
-                value: 'premium',
-                child: Row(
-                  children: [
-                    Icon(Icons.workspace_premium_outlined, size: 18),
-                    SizedBox(width: 8),
-                    Text('Premium и токены'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem<String>(
-                value: 'server',
-                child: Row(
-                  children: [
-                    Icon(Icons.dns_outlined, size: 18),
-                    SizedBox(width: 8),
-                    Text('Адрес сервера'),
-                  ],
-                ),
-              ),
-              const PopupMenuItem<String>(
-                value: 'logout',
-                child: Row(
-                  children: [
-                    Icon(Icons.logout, size: 18),
-                    SizedBox(width: 8),
-                    Text('Выйти'),
-                  ],
+              Text(
+                subtitle,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 9.5,
+                  height: 1.25,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
           ),
-          const SizedBox(width: 8),
         ],
       ),
-      body: IndexedStack(
-        index: _tab,
-        children: [
-          ListView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
+      actions: [_tokenChip(theme), const SizedBox(width: 16)],
+    );
+  }
+
+  Widget _tokenChip(ThemeData theme) {
+    final premium = _tokens?.premium ?? false;
+    final balance = _tokens?.tokens;
+    final accent = premium ? const Color(0xFF8A5B00) : SberColors.greenDark;
+    final background = premium
+        ? SberColors.amber.withValues(alpha: 0.16)
+        : SberColors.greenSoft;
+    return Tooltip(
+      message: premium
+          ? 'Premium активен'
+          : 'Баланс токенов. Нажмите, чтобы пополнить.',
+      child: Material(
+        color: background,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () => _openBillingSheet(
+            tab: premium ? BillingTab.premium : BillingTab.tokens,
+          ),
+          child: Container(
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: accent.withValues(alpha: 0.16)),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (_tokensLoading && balance == null)
+                  SizedBox(
+                    width: 13,
+                    height: 13,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 1.8,
+                      color: accent,
+                    ),
+                  )
+                else
+                  Icon(
+                    premium ? Icons.workspace_premium : Icons.toll_outlined,
+                    size: 15,
+                    color: accent,
+                  ),
+                const SizedBox(width: 5),
+                Text(
+                  premium ? 'PRO' : (balance == null ? '—' : '$balance'),
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                if (!premium) ...[
+                  const SizedBox(width: 3),
+                  Icon(Icons.add_rounded, size: 13, color: accent),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _planTab(ThemeData theme) {
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    final premium = _tokens?.premium ?? false;
+    final showAds = !premium && _monetization?.ads.enabled != false;
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             children: [
               _hero(theme),
               const SizedBox(height: 16),
-              _tokenCard(theme),
-              const SizedBox(height: 14),
-              if (!(_tokens?.premium ?? false) &&
-                  _monetization?.ads.enabled != false) ...[
-                AdBannerSlot(
-                  reward: _tokens?.adReward ?? 5,
-                  onWatchAd: () => _openAdDialog(),
-                  onGoPremium: () => _openBillingSheet(),
-                ),
-                const SizedBox(height: 18),
-              ],
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              _stepCard(
+                theme,
+                number: '1',
+                title: 'Старт и цель',
+                subtitle: 'С чего начинаете и к чему идёте',
+                children: [
+                  _moneyField(_capital, 'Стартовый капитал'),
+                  const SizedBox(height: 12),
+                  _moneyField(_monthly, 'Пополнение в месяц'),
+                  const SizedBox(height: 12),
+                  _moneyField(
+                    _goal,
+                    'Цель по капиталу',
+                    helper: 'Необязательно: можно оставить пустым',
+                  ),
+                  const SizedBox(height: 12),
+                  _horizonField(),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _stepCard(
+                theme,
+                number: '2',
+                title: 'Риск и комфорт',
+                subtitle: 'Насколько спокойно относитесь к просадке',
+                children: [
+                  Text('Допустимый риск', style: _label(theme)),
+                  const SizedBox(height: 8),
+                  _riskPicker(theme),
+                  const SizedBox(height: 14),
+                  DropdownButtonFormField<String>(
+                    value: _liquidity,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Доступ к деньгам',
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'high',
+                        child: Text('Нужен в любой момент'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'medium',
+                        child: Text('Часть — надолго'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'low',
+                        child: Text('Можно заморозить'),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) setState(() => _liquidity = value);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
                     children: [
-                      Text(
-                        'Ваши параметры',
-                        style: theme.textTheme.headlineSmall,
+                      Expanded(
+                        child: _moneyField(_expenses, 'Расходы в месяц'),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Макроданные подставятся автоматически. Любое значение можно переопределить на сервере.',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 18),
-                      _section('Капитал и цель'),
-                      _moneyField(_capital, 'Текущий капитал'),
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _moneyField(_monthly, 'Взнос в месяц'),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(child: _horizonField()),
-                        ],
-                      ),
-                      const SizedBox(height: 12),
-                      _moneyField(_goal, 'Цель по капиталу'),
-                      const SizedBox(height: 18),
-                      _section('Риск и ликвидность'),
-                      Text('Риск-профиль', style: _label(theme)),
-                      const SizedBox(height: 8),
-                      SegmentedButton<String>(
-                        segments: const [
-                          ButtonSegment(
-                            value: 'conservative',
-                            label: Text('Консерв.'),
-                          ),
-                          ButtonSegment(
-                            value: 'moderate',
-                            label: Text('Умеренный'),
-                          ),
-                          ButtonSegment(
-                            value: 'aggressive',
-                            label: Text('Агрессив.'),
-                          ),
-                        ],
-                        selected: {_risk},
-                        onSelectionChanged: (value) =>
-                            setState(() => _risk = value.first),
-                      ),
-                      const SizedBox(height: 14),
-                      DropdownButtonFormField<String>(
-                        value: _liquidity,
-                        decoration: const InputDecoration(
-                          labelText: 'Потребность в ликвидности',
-                        ),
-                        items: const [
-                          DropdownMenuItem(
-                            value: 'high',
-                            child: Text('Высокая'),
-                          ),
-                          DropdownMenuItem(
-                            value: 'medium',
-                            child: Text('Средняя'),
-                          ),
-                          DropdownMenuItem(value: 'low', child: Text('Низкая')),
-                        ],
-                        onChanged: (value) {
-                          if (value != null) setState(() => _liquidity = value);
-                        },
-                      ),
-                      const SizedBox(height: 6),
-                      SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text(
-                          'Готов использовать кредит',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        subtitle: const Text(
-                          'Добавит ипотечные сценарии с плечом',
-                          style: TextStyle(fontSize: 11),
-                        ),
-                        value: _creditWillingness,
-                        onChanged: (value) {
-                          setState(() {
-                            _creditWillingness = value;
-                            if (value && _creditType == 'none') {
-                              _creditType = 'mortgage';
-                            }
-                          });
-                        },
-                      ),
-                      if (_creditWillingness) ...[
-                        const SizedBox(height: 4),
-                        DropdownButtonFormField<String>(
-                          value: _creditType,
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: TextFormField(
+                          controller: _emergencyMonths,
+                          keyboardType: TextInputType.number,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                           decoration: const InputDecoration(
-                            labelText: 'Тип кредита',
+                            labelText: 'Подушка, мес.',
                           ),
-                          items: const [
-                            DropdownMenuItem(
-                              value: 'mortgage',
-                              child: Text('Ипотека'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'consumer',
-                              child: Text('Потребительский'),
-                            ),
-                          ],
-                          onChanged: (value) {
-                            if (value != null)
-                              setState(() => _creditType = value);
-                          },
                         ),
-                      ],
-                      const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: _moneyField(_expenses, 'Расходы в месяц'),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: TextFormField(
-                              controller: _emergencyMonths,
-                              keyboardType: TextInputType.number,
-                              decoration: const InputDecoration(
-                                labelText: 'Резерв, мес.',
-                              ),
-                            ),
-                          ),
-                        ],
                       ),
-                      const SizedBox(height: 18),
-                      _section('Расчёт'),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  _creditToggle(theme),
+                ],
+              ),
+              const SizedBox(height: 12),
+              _stepCard(
+                theme,
+                number: '3',
+                title: 'Точность расчёта',
+                subtitle: 'Обычно менять не нужно — значения уже оптимальные',
+                children: [
+                  ExpansionTile(
+                    tilePadding: EdgeInsets.zero,
+                    childrenPadding: const EdgeInsets.only(top: 4),
+                    title: const Text(
+                      'Параметры Монте-Карло',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    subtitle: Text(
+                      '$_paths траекторий · $_scenarios вариантов портфеля',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 10.5,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    children: [
                       Row(
                         children: [
                           Expanded(
                             child: DropdownButtonFormField<int>(
                               value: _paths,
+                              isExpanded: true,
                               decoration: const InputDecoration(
-                                labelText: 'Путей',
+                                labelText: 'Траектории',
                               ),
                               items: const [
                                 DropdownMenuItem(
@@ -637,17 +669,19 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                               ],
                               onChanged: (value) {
-                                if (value != null)
+                                if (value != null) {
                                   setState(() => _paths = value);
+                                }
                               },
                             ),
                           ),
-                          const SizedBox(width: 12),
+                          const SizedBox(width: 10),
                           Expanded(
                             child: DropdownButtonFormField<int>(
                               value: _scenarios,
+                              isExpanded: true,
                               decoration: const InputDecoration(
-                                labelText: 'Сценариев',
+                                labelText: 'Портфели',
                               ),
                               items: const [
                                 DropdownMenuItem(value: 10, child: Text('10')),
@@ -655,798 +689,519 @@ class _HomeScreenState extends State<HomeScreen> {
                                 DropdownMenuItem(value: 18, child: Text('18')),
                               ],
                               onChanged: (value) {
-                                if (value != null)
+                                if (value != null) {
                                   setState(() => _scenarios = value);
+                                }
                               },
                             ),
                           ),
                         ],
                       ),
-                      const SizedBox(height: 18),
-                      if (_loading) _progressCard(theme),
-                      _costRow(theme),
-                      const SizedBox(height: 10),
-                      FilledButton.icon(
-                        onPressed: _loading ? null : _run,
-                        icon: const Icon(Icons.arrow_forward),
-                        label: Text(_loading ? 'Считаем…' : 'Рассчитать план'),
-                      ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
                       Text(
-                        'Сервер: ${widget.api.baseUrl}',
-                        textAlign: TextAlign.center,
+                        'Больше траекторий — точнее диапазон, но дольше расчёт.',
                         style: theme.textTheme.bodySmall?.copyWith(
-                          fontSize: 10,
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '10 000 путей на сценарий. Это не индивидуальная инвестиционная рекомендация.',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 10.5,
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
                   ),
-                ),
+                ],
               ),
-              if (!(_tokens?.premium ?? false) &&
-                  (_monetization?.offers.isNotEmpty ?? false)) ...[
+              if (showAds) ...[
+                const SizedBox(height: 18),
+                AdBannerSlot(
+                  reward: _tokens?.adReward ?? 5,
+                  onWatchAd: () => _openAdDialog(),
+                  onGoPremium: () => _openBillingSheet(),
+                ),
+              ],
+              if (!premium && (_monetization?.offers.isNotEmpty ?? false)) ...[
                 const SizedBox(height: 18),
                 PartnerOffersSection(
                   offers: _monetization!.offers,
                   disclosure: _monetization!.disclosure,
                 ),
               ],
+              const SizedBox(height: 16),
+              Text(
+                'Данные Банка России и MOEX ISS · не индивидуальная инвестиционная рекомендация',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 9.5,
+                  height: 1.4,
+                  color: theme.colorScheme.onSurfaceVariant.withValues(
+                    alpha: 0.8,
+                  ),
+                ),
+              ),
             ],
           ),
-          CalculatorsScreen(
-            selectedIndex: _calcIndex,
-            onTabChanged: (index) {
-              if (_calcIndex != index) {
-                setState(() => _calcIndex = index);
-              }
-            },
-          ),
-        ],
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _tab,
-        onDestinationSelected: (value) {
-          FocusScope.of(context).unfocus();
-          setState(() => _tab = value);
-          if (value == 0) _refreshTokens();
-        },
-        backgroundColor: theme.colorScheme.surface,
-        indicatorColor: theme.colorScheme.primary.withOpacity(0.14),
-        height: 68,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.insights_outlined),
-            selectedIcon: Icon(Icons.insights),
-            label: 'Оптимизатор',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.calculate_outlined),
-            selectedIcon: Icon(Icons.calculate),
-            label: 'Калькуляторы',
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _openCalculator(int index) {
-    _scaffoldKey.currentState?.closeDrawer();
-    FocusScope.of(context).unfocus();
-    setState(() {
-      _tab = 1;
-      _calcIndex = index;
-    });
-  }
-
-  Widget _calculatorDrawer(ThemeData theme) {
-    final width = MediaQuery.sizeOf(context).width * 0.5;
-    return Drawer(
-      width: width,
-      backgroundColor: theme.colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.horizontal(right: Radius.circular(22)),
-      ),
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 18, 14, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 30,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(10),
-                          color: SberColors.green.withOpacity(0.14),
-                        ),
-                        child: const Icon(
-                          Icons.calculate_outlined,
-                          size: 18,
-                          color: SberColors.green,
-                        ),
-                      ),
-                      const SizedBox(width: 9),
-                      Expanded(
-                        child: Text(
-                          'Калькуляторы',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    'Бесплатно · без токенов',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      fontSize: 10,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Divider(
-              height: 1,
-              indent: 14,
-              endIndent: 14,
-              color: theme.colorScheme.outlineVariant.withOpacity(0.6),
-            ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
-                children: [
-                  _drawerTile(
-                    theme,
-                    index: 4,
-                    icon: Icons.apartment_outlined,
-                    label: 'Калькулятор Ипотеки',
-                  ),
-                  _drawerTile(
-                    theme,
-                    index: 5,
-                    icon: Icons.request_quote_outlined,
-                    label: 'Калькулятор кредита',
-                  ),
-                  _drawerTile(
-                    theme,
-                    index: 0,
-                    icon: Icons.savings_outlined,
-                    label: 'Калькулятор Вклада',
-                  ),
-                  _drawerTile(
-                    theme,
-                    index: 1,
-                    icon: Icons.account_balance_outlined,
-                    label: 'Калькулятор ОФЗ',
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-                    child: Text(
-                      'ЕЩЁ',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontSize: 9,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.8,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ),
-                  _drawerTile(
-                    theme,
-                    index: 2,
-                    icon: Icons.business_center_outlined,
-                    label: 'Облигации',
-                  ),
-                  _drawerTile(
-                    theme,
-                    index: 3,
-                    icon: Icons.home_work_outlined,
-                    label: 'Недвижимость',
-                  ),
-                  _drawerTile(
-                    theme,
-                    index: 6,
-                    icon: Icons.trending_down,
-                    label: 'Инфляция',
-                  ),
-                ],
-              ),
-            ),
-          ],
         ),
-      ),
+        if (!keyboardOpen) _actionDock(theme, premium: premium),
+      ],
     );
   }
 
-  Widget _drawerTile(
-    ThemeData theme, {
-    required int index,
-    required IconData icon,
-    required String label,
-  }) {
-    final selected = _tab == 1 && _calcIndex == index;
-    final dark = theme.brightness == Brightness.dark;
-    final accent = SberColors.green;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-      child: Material(
-        color: selected
-            ? accent.withOpacity(dark ? 0.22 : 0.12)
-            : Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: () => _openCalculator(index),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
-            child: Row(
-              children: [
-                Icon(
-                  icon,
-                  size: 20,
-                  color: selected ? accent : theme.colorScheme.onSurfaceVariant,
+  Widget _hero(ThemeData theme) {
+    return Container(
+      clipBehavior: Clip.hardEdge,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(26),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF063A13), Color(0xFF0B6321), Color(0xFF158A3A)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: SberColors.greenDeep.withValues(alpha: 0.22),
+            blurRadius: 26,
+            offset: const Offset(0, 14),
+          ),
+        ],
+      ),
+      child: Stack(
+        children: [
+          Positioned(
+            right: -54,
+            top: -66,
+            child: Container(
+              width: 190,
+              height: 190,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  width: 28,
                 ),
-                const SizedBox(width: 9),
-                Expanded(
+              ),
+            ),
+          ),
+          Positioned(
+            right: 40,
+            bottom: -94,
+            child: Container(
+              width: 180,
+              height: 180,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: 0.045),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 19),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: 0.22),
+                    ),
+                    color: Colors.white.withValues(alpha: 0.08),
+                  ),
                   child: Text(
-                    label,
-                    maxLines: 2,
+                    'ПЕРСОНАЛЬНЫЙ ПЛАН',
                     style: TextStyle(
-                      fontSize: 12.5,
-                      height: 1.2,
-                      fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                      color: selected ? accent : theme.colorScheme.onSurface,
+                      color: Colors.white.withValues(alpha: 0.8),
+                      fontSize: 9,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.8,
                     ),
                   ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'План капитала,\nа не прогноз.',
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    color: Colors.white,
+                    fontSize: 31,
+                    height: 1.06,
+                    letterSpacing: -1.1,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Три шага — и вы увидите диапазон исходов, просадку и шанс достичь цели.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.76),
+                    fontSize: 12.5,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 15),
+                Wrap(
+                  spacing: 7,
+                  runSpacing: 7,
+                  children: const [
+                    _HeroChip(
+                      icon: Icons.timeline_rounded,
+                      text: '10 000 путей',
+                    ),
+                    _HeroChip(
+                      icon: Icons.shield_outlined,
+                      text: '3 профиля риска',
+                    ),
+                    _HeroChip(icon: Icons.auto_awesome, text: 'AI-разбор'),
+                  ],
                 ),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _tokenChip(ThemeData theme) {
-    final balance = _tokens?.tokens;
-    final dark = theme.brightness == Brightness.dark;
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(999),
-        onTap: () => _openBillingSheet(tab: BillingTab.tokens),
-        child: Container(
-          height: 38,
-          padding: const EdgeInsets.symmetric(horizontal: 11),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(999),
-            gradient: LinearGradient(
-              colors: dark
-                  ? [const Color(0xFF17281B), const Color(0xFF3A2E12)]
-                  : [const Color(0xFF10361A), const Color(0xFF3A2B0D)],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-            border: Border.all(color: SberColors.amber.withOpacity(0.4)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (_tokensLoading && balance == null)
-                const SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: SberColors.amber,
-                  ),
-                )
-              else
-                Icon(
-                  _tokens?.premium == true
-                      ? Icons.workspace_premium
-                      : Icons.monetization_on,
-                  size: 16,
-                  color: SberColors.amber,
-                ),
-              const SizedBox(width: 6),
-              Text(
-                balance == null ? '—' : '$balance',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 13,
-                ),
-              ),
-              const SizedBox(width: 4),
-              const Icon(Icons.add, size: 14, color: Colors.white70),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _tokenCard(ThemeData theme) {
-    final status = _tokens;
-    final premium = status?.premium ?? false;
-    final baseCost = status?.calculationCost ?? 1;
-    final cost = status?.effectiveCalculationCost ?? baseCost;
-    final reward = status?.adReward ?? 5;
-    final balance = status?.tokens ?? 0;
-    final runs = cost > 0 ? balance ~/ cost : 0;
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 15),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          colors: premium
-              ? const [Color(0xFF0A2A12), Color(0xFF145022), Color(0xFF5C430B)]
-              : const [Color(0xFF0A2A12), Color(0xFF125022), Color(0xFF166B2B)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        border: Border.all(color: Colors.white12),
-        boxShadow: [
-          BoxShadow(
-            color: SberColors.greenDeep.withOpacity(0.24),
-            blurRadius: 24,
-            offset: const Offset(0, 12),
-          ),
         ],
+      ),
+    );
+  }
+
+  Widget _stepCard(
+    ThemeData theme, {
+    required String number,
+    required String title,
+    required String subtitle,
+    required List<Widget> children,
+  }) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 17, 18, 18),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.8),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Container(
-                width: 44,
-                height: 44,
+                width: 27,
+                height: 27,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.white10,
-                  border: Border.all(color: Colors.white24),
+                  color: SberColors.greenSoft,
+                  border: Border.all(
+                    color: SberColors.green.withValues(alpha: 0.18),
+                  ),
                 ),
-                child: Icon(
-                  premium ? Icons.workspace_premium : Icons.toll_outlined,
-                  color: SberColors.amber,
-                  size: 22,
+                alignment: Alignment.center,
+                child: Text(
+                  number,
+                  style: const TextStyle(
+                    color: SberColors.greenDark,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      premium ? 'PREMIUM · БЕЗ ЛИМИТОВ' : 'БАЛАНС ТОКЕНОВ',
-                      style: const TextStyle(
-                        color: Colors.white60,
-                        fontSize: 10,
-                        letterSpacing: 0.8,
-                        fontWeight: FontWeight.w700,
+                      title,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                     const SizedBox(height: 2),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          status == null ? '—' : '$balance',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 26,
-                            height: 1,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 3),
-                          child: Text(
-                            _tokenWord(balance),
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 11,
-                            ),
-                          ),
-                        ),
-                      ],
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 10.5,
+                        height: 1.35,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(999),
-                  color: Colors.white10,
-                  border: Border.all(color: Colors.white24),
-                ),
-                child: Text(
-                  premium ? '0 за расчёт' : '≈ $runs ${_runWord(runs)}',
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 10,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
             ],
           ),
-          const SizedBox(height: 14),
-          Divider(color: Colors.white.withOpacity(0.12), height: 1),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  premium
-                      ? 'Premium активен до ${_dateLabel(status?.premiumUntil)}. '
-                            'Расчёты без токенов, реклама и партнёрские блоки отключены.'
-                      : 'Расчёт стоит $cost ${_tokenWord(cost)}. '
-                            'Токены можно получить за рекламу или купить пакетом.',
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 11,
-                    height: 1.35,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              FilledButton.icon(
-                onPressed: premium
-                    ? () => _openBillingSheet()
-                    : () => _openAdDialog(),
-                style: FilledButton.styleFrom(
-                  backgroundColor: premium
-                      ? SberColors.amber
-                      : SberColors.greenBright,
-                  foregroundColor: const Color(0xFF05200C),
-                  minimumSize: const Size(0, 40),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  textStyle: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                icon: Icon(
-                  premium
-                      ? Icons.workspace_premium_outlined
-                      : Icons.play_circle_outline,
-                  size: 18,
-                ),
-                label: Text(premium ? 'Продлить' : '+$reward'),
-              ),
-            ],
-          ),
-          if (!premium) ...[
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _openBillingSheet(tab: BillingTab.tokens),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      side: BorderSide(color: Colors.white.withOpacity(0.3)),
-                      minimumSize: const Size(0, 38),
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      textStyle: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    icon: const Icon(Icons.shopping_bag_outlined, size: 17),
-                    label: const Text('Купить токены'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                TextButton.icon(
-                  onPressed: () => _openBillingSheet(),
-                  style: TextButton.styleFrom(
-                    foregroundColor: SberColors.amber,
-                    minimumSize: const Size(0, 38),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    textStyle: const TextStyle(
-                      fontSize: 11.5,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  icon: const Icon(Icons.workspace_premium_outlined, size: 16),
-                  label: const Text('Premium'),
-                ),
-              ],
-            ),
-          ],
-          if (status != null && !premium) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Сегодня просмотрено ${status.adsToday} из ${status.adDailyLimit} · '
-              'осталось ${status.adsRemaining}',
-              style: TextStyle(
-                color: Colors.white.withOpacity(0.42),
-                fontSize: 10,
-              ),
-            ),
-          ],
+          const SizedBox(height: 16),
+          ...children,
         ],
       ),
     );
   }
 
-  String _dateLabel(String? iso) {
-    if (iso == null || iso.isEmpty) return '';
-    final date = DateTime.tryParse(iso);
-    if (date == null) return '';
-    final local = date.toLocal();
-    return '${local.day.toString().padLeft(2, '0')}.'
-        '${local.month.toString().padLeft(2, '0')}.${local.year}';
+  Widget _riskPicker(ThemeData theme) {
+    const options = [
+      ('conservative', 'Низкий', Icons.shield_outlined),
+      ('moderate', 'Средний', Icons.balance),
+      ('aggressive', 'Высокий', Icons.trending_up_rounded),
+    ];
+    return Row(
+      children: [
+        for (var i = 0; i < options.length; i++) ...[
+          if (i > 0) const SizedBox(width: 8),
+          Expanded(
+            child: _RiskTile(
+              label: options[i].$2,
+              icon: options[i].$3,
+              selected: _risk == options[i].$1,
+              onTap: () => setState(() => _risk = options[i].$1),
+            ),
+          ),
+        ],
+      ],
+    );
   }
 
-  Widget _costRow(ThemeData theme) {
-    final premium = _tokens?.premium ?? false;
+  Widget _creditToggle(ThemeData theme) {
+    return Column(
+      children: [
+        Material(
+          color: theme.colorScheme.surfaceContainer,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () {
+              setState(() {
+                _creditWillingness = !_creditWillingness;
+                if (_creditWillingness && _creditType == 'none') {
+                  _creditType = 'mortgage';
+                }
+              });
+            },
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(13, 9, 8, 9),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.account_balance_wallet_outlined,
+                    size: 19,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Рассмотреть кредит',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontSize: 12.5,
+                          ),
+                        ),
+                        Text(
+                          'Добавим сценарии с ипотечным плечом',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: 10,
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Switch.adaptive(
+                    value: _creditWillingness,
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    onChanged: (value) {
+                      setState(() {
+                        _creditWillingness = value;
+                        if (value && _creditType == 'none') {
+                          _creditType = 'mortgage';
+                        }
+                      });
+                    },
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        AnimatedSize(
+          duration: const Duration(milliseconds: 180),
+          alignment: Alignment.topCenter,
+          child: _creditWillingness
+              ? Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: DropdownButtonFormField<String>(
+                    value: _creditType,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      labelText: 'Тип кредита',
+                    ),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'mortgage',
+                        child: Text('Ипотека'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'consumer',
+                        child: Text('Потребительский'),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) setState(() => _creditType = value);
+                    },
+                  ),
+                )
+              : const SizedBox.shrink(),
+        ),
+      ],
+    );
+  }
+
+  Widget _actionDock(ThemeData theme, {required bool premium}) {
     final cost =
         _tokens?.effectiveCalculationCost ?? _tokens?.calculationCost ?? 1;
     final balance = _tokens?.tokens;
+    final enough = premium || balance == null || balance >= cost;
+    final String costLine;
     if (premium) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          color: SberColors.amber.withOpacity(0.09),
-          border: Border.all(color: SberColors.amber.withOpacity(0.3)),
-        ),
-        child: Row(
-          children: [
-            const Icon(
-              Icons.workspace_premium,
-              size: 18,
-              color: Color(0xFF9A6A00),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                'Premium активен: расчёт без токенов, реклама отключена.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            TextButton(
-              onPressed: () => _openBillingSheet(),
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-              ),
-              child: const Text('Тарифы'),
-            ),
-          ],
-        ),
-      );
+      costLine = 'Premium · расчёт без токенов';
+    } else if (balance == null) {
+      costLine = 'Стоимость: $cost ${_tokenWord(cost)}';
+    } else if (enough) {
+      costLine = 'Стоимость: $cost ${_tokenWord(cost)} · баланс $balance';
+    } else {
+      costLine = 'Не хватает токенов: нужно $cost, на балансе $balance';
     }
-    final enough = balance == null || balance >= cost;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
-        color: enough
-            ? theme.colorScheme.primary.withOpacity(0.07)
-            : theme.colorScheme.error.withOpacity(0.08),
-        border: Border.all(
-          color: enough
-              ? theme.colorScheme.primary.withOpacity(0.18)
-              : theme.colorScheme.error.withOpacity(0.3),
-        ),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.bolt,
-            size: 18,
-            color: enough ? SberColors.green : theme.colorScheme.error,
+        color: theme.scaffoldBackgroundColor,
+        border: Border(
+          top: BorderSide(
+            color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              balance == null
-                  ? 'Стоимость расчёта — $cost ${_tokenWord(cost)}'
-                  : enough
-                  ? 'Стоимость расчёта — $cost ${_tokenWord(cost)} · '
-                        'баланс $balance'
-                  : 'Не хватает токенов: нужно $cost, на балансе $balance',
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w600,
-                color: enough
-                    ? theme.colorScheme.onSurface
-                    : theme.colorScheme.error,
-              ),
-            ),
-          ),
-          if (!enough)
-            TextButton(
-              onPressed: () => _openAdDialog(insufficient: true),
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-              ),
-              child: const Text('Получить'),
-            ),
-        ],
-      ),
-    );
-  }
-
-  String _runWord(int value) {
-    final mod10 = value % 10;
-    final mod100 = value % 100;
-    if (mod10 == 1 && mod100 != 11) return 'расчёт';
-    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
-      return 'расчёта';
-    }
-    return 'расчётов';
-  }
-
-  Widget _hero(ThemeData theme) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF064312), Color(0xFF0B6A22), SberColors.green],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
         ),
         boxShadow: [
           BoxShadow(
-            color: SberColors.green.withOpacity(0.24),
-            blurRadius: 30,
-            offset: const Offset(0, 14),
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 16,
+            offset: const Offset(0, -6),
           ),
         ],
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: Colors.white24),
-              color: Colors.white10,
-            ),
-            child: const Text(
-              'ДАННЫЕ ЦБ РФ И MOEX ISS',
-              style: TextStyle(
-                color: Colors.white70,
-                fontSize: 10,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
+          SizedBox(
+            height: 3,
+            child: Opacity(
+              opacity: _loading ? 1 : 0,
+              child: LinearProgressIndicator(
+                value: _loading ? _progress / 100 : 0,
+                minHeight: 3,
+                borderRadius: BorderRadius.circular(999),
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          const Text(
-            'Оптимизатор\nкапитала',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 38,
-              height: 0.98,
-              fontWeight: FontWeight.w800,
-              letterSpacing: -1.8,
-            ),
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'Три уровня риска, 10 000 сценариев Монте-Карло и честный диапазон исходов вместо одной «красивой» цифры.',
-            style: TextStyle(color: Colors.white70, height: 1.5),
-          ),
-          const SizedBox(height: 18),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: const [
-              _HeroChip(text: '10 000 путей'),
-              _HeroChip(text: 'Стресс-тесты'),
-              _HeroChip(text: 'AI-объяснение'),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _progressCard(ThemeData theme) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primary.withOpacity(0.08),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('Считаем сценарии', style: theme.textTheme.titleSmall),
-              Text('$_progress%'),
-            ],
-          ),
           const SizedBox(height: 8),
-          LinearProgressIndicator(value: _progress / 100),
-          const SizedBox(height: 6),
-          Text(
-            _message,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      costLine,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w700,
+                        color: enough
+                            ? theme.colorScheme.onSurface
+                            : theme.colorScheme.error,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      _loading
+                          ? (_message.isEmpty ? 'Считаем сценарии…' : _message)
+                          : enough
+                          ? 'Занимает несколько секунд'
+                          : 'Посмотрите видео или пополните баланс',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 10,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 156,
+                child: FilledButton(
+                  onPressed: _loading ? null : _run,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                  ),
+                  child: _loading
+                      ? Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const SizedBox(
+                              width: 15,
+                              height: 15,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text('$_progress%'),
+                          ],
+                        )
+                      : const Text('Рассчитать'),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _section(String title) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration: const BoxDecoration(
-              color: SberColors.green,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
         ],
       ),
     );
   }
 
   TextStyle _label(ThemeData theme) => TextStyle(
-    fontSize: 12,
+    fontSize: 11.5,
     fontWeight: FontWeight.w700,
     color: theme.colorScheme.onSurfaceVariant,
   );
 
-  Widget _moneyField(TextEditingController controller, String label) {
+  Widget _moneyField(
+    TextEditingController controller,
+    String label, {
+    String? helper,
+  }) {
     return TextFormField(
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      decoration: InputDecoration(labelText: label, suffixText: '₽'),
+      textInputAction: TextInputAction.next,
+      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+      decoration: InputDecoration(
+        labelText: label,
+        suffixText: '₽',
+        helperText: helper,
+      ),
     );
   }
 
   Widget _horizonField() {
     return DropdownButtonFormField<int>(
       value: _horizon,
-      decoration: const InputDecoration(labelText: 'Горизонт'),
+      isExpanded: true,
+      decoration: const InputDecoration(labelText: 'Срок'),
       items: const [
         DropdownMenuItem(value: 12, child: Text('1 год')),
         DropdownMenuItem(value: 24, child: Text('2 года')),
@@ -1465,25 +1220,100 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _HeroChip extends StatelessWidget {
-  const _HeroChip({required this.text});
+  const _HeroChip({required this.icon, required this.text});
 
+  final IconData icon;
   final String text;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
       decoration: BoxDecoration(
-        color: Colors.white12,
+        color: Colors.white.withValues(alpha: 0.09),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.white24),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
       ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: Colors.white.withValues(alpha: 0.8)),
+          const SizedBox(width: 5),
+          Text(
+            text,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.9),
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RiskTile extends StatelessWidget {
+  const _RiskTile({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final accent = selected ? SberColors.greenDark : theme.colorScheme.onSurfaceVariant;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              color: selected
+                  ? (dark
+                        ? SberColors.green.withValues(alpha: 0.2)
+                        : SberColors.greenSoft)
+                  : theme.colorScheme.surfaceContainer,
+              border: Border.all(
+                color: selected
+                    ? SberColors.green.withValues(alpha: 0.55)
+                    : theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 18, color: accent),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected
+                        ? (dark ? const Color(0xFFCFF5D9) : SberColors.greenDeep)
+                        : theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

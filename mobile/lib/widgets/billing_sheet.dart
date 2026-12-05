@@ -21,7 +21,7 @@ Future<void> openBillingSheet(
     isScrollControlled: true,
     useSafeArea: true,
     backgroundColor: Colors.transparent,
-    barrierColor: Colors.black.withOpacity(0.52),
+    barrierColor: Colors.black.withValues(alpha: 0.52),
     builder: (_) => FractionallySizedBox(
       heightFactor: 0.93,
       child: BillingSheet(
@@ -327,13 +327,11 @@ class _BillingSheetState extends State<BillingSheet>
         color: theme.colorScheme.surface,
         borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
         border: Border.all(
-          color: theme.colorScheme.outlineVariant.withOpacity(0.6),
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(
-              theme.brightness == Brightness.dark ? 0.5 : 0.22,
-            ),
+            color: Colors.black.withValues(alpha: theme.brightness == Brightness.dark ? 0.5 : 0.22,),
             blurRadius: 36,
             offset: const Offset(0, -10),
           ),
@@ -348,7 +346,7 @@ class _BillingSheetState extends State<BillingSheet>
               width: 42,
               height: 4,
               decoration: BoxDecoration(
-                color: theme.colorScheme.onSurfaceVariant.withOpacity(0.35),
+                color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.35),
                 borderRadius: BorderRadius.circular(999),
               ),
             ),
@@ -520,7 +518,7 @@ class _BillingSheetState extends State<BillingSheet>
       return Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.5),
+          color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
           borderRadius: BorderRadius.circular(18),
         ),
         child: Row(
@@ -546,7 +544,7 @@ class _BillingSheetState extends State<BillingSheet>
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
-          border: Border.all(color: SberColors.amber.withOpacity(0.45)),
+          border: Border.all(color: SberColors.amber.withValues(alpha: 0.45)),
         ),
         child: Row(
           children: [
@@ -555,7 +553,7 @@ class _BillingSheetState extends State<BillingSheet>
               height: 42,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withOpacity(0.12),
+                color: Colors.white.withValues(alpha: 0.12),
                 border: Border.all(color: Colors.white24),
               ),
               child: const Icon(
@@ -599,8 +597,8 @@ class _BillingSheetState extends State<BillingSheet>
               padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(999),
-                color: SberColors.amber.withOpacity(0.18),
-                border: Border.all(color: SberColors.amber.withOpacity(0.4)),
+                color: SberColors.amber.withValues(alpha: 0.18),
+                border: Border.all(color: SberColors.amber.withValues(alpha: 0.4)),
               ),
               child: const Text(
                 '0 токенов',
@@ -619,8 +617,8 @@ class _BillingSheetState extends State<BillingSheet>
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(18),
-        color: theme.colorScheme.primary.withOpacity(0.07),
-        border: Border.all(color: theme.colorScheme.primary.withOpacity(0.18)),
+        color: theme.colorScheme.primary.withValues(alpha: 0.07),
+        border: Border.all(color: theme.colorScheme.primary.withValues(alpha: 0.18)),
       ),
       child: Row(
         children: [
@@ -629,7 +627,7 @@ class _BillingSheetState extends State<BillingSheet>
             height: 42,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: SberColors.green.withOpacity(0.12),
+              color: SberColors.green.withValues(alpha: 0.12),
             ),
             child: const Icon(
               Icons.toll_outlined,
@@ -679,9 +677,9 @@ class _BillingSheetState extends State<BillingSheet>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.09),
+        color: color.withValues(alpha: 0.09),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withOpacity(0.25)),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -713,9 +711,9 @@ class _BillingSheetState extends State<BillingSheet>
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: SberColors.amber.withOpacity(0.1),
+        color: SberColors.amber.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: SberColors.amber.withOpacity(0.35)),
+        border: Border.all(color: SberColors.amber.withValues(alpha: 0.35)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -760,7 +758,7 @@ class _BillingSheetState extends State<BillingSheet>
                 color: theme.colorScheme.surface,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: theme.colorScheme.outlineVariant.withOpacity(0.6),
+                  color: theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
                 ),
               ),
               child: SelectableText(
@@ -810,9 +808,9 @@ class _BillingSheetState extends State<BillingSheet>
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       decoration: BoxDecoration(
-        color: SberColors.amber.withOpacity(0.07),
+        color: SberColors.amber.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: SberColors.amber.withOpacity(0.22)),
+        border: Border.all(color: SberColors.amber.withValues(alpha: 0.22)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -851,7 +849,7 @@ class _BillingSheetState extends State<BillingSheet>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.55),
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Row(
@@ -895,13 +893,11 @@ class _BillingSheetState extends State<BillingSheet>
             : null,
         color: featured
             ? null
-            : theme.colorScheme.surfaceContainerHighest.withOpacity(
-                dark ? 0.32 : 0.42,
-              ),
+            : theme.colorScheme.surfaceContainerHighest.withValues(alpha: dark ? 0.32 : 0.42,),
         border: Border.all(
           color: featured
-              ? SberColors.amber.withOpacity(0.45)
-              : theme.colorScheme.outlineVariant.withOpacity(0.55),
+              ? SberColors.amber.withValues(alpha: 0.45)
+              : theme.colorScheme.outlineVariant.withValues(alpha: 0.55),
         ),
       ),
       child: Column(
@@ -914,8 +910,8 @@ class _BillingSheetState extends State<BillingSheet>
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(999),
                   color: product.isPremium
-                      ? SberColors.amber.withOpacity(0.16)
-                      : SberColors.green.withOpacity(0.12),
+                      ? SberColors.amber.withValues(alpha: 0.16)
+                      : SberColors.green.withValues(alpha: 0.12),
                 ),
                 child: Text(
                   product.isPremium ? 'ПОДПИСКА' : 'ПАКЕТ',

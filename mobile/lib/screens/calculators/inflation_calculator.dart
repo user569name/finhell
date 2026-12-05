@@ -50,6 +50,7 @@ class _InflationCalculatorState extends State<InflationCalculator>
       subtitle: 'Покупательная способность, будущие цены и нужная доходность',
       icon: Icons.trending_down,
       accent: kInflationAccent,
+      showHeader: false,
       children: [
         CalcCard(
           title: 'Параметры расчёта',

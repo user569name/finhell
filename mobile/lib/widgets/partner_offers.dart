@@ -67,7 +67,7 @@ class PartnerOffersSection extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
               decoration: BoxDecoration(
-                color: SberColors.amber.withOpacity(0.16),
+                color: SberColors.amber.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(6),
               ),
               child: const Text(
@@ -100,7 +100,7 @@ class PartnerOffersSection extends StatelessWidget {
             style: theme.textTheme.bodySmall?.copyWith(
               fontSize: 9.5,
               height: 1.35,
-              color: theme.colorScheme.onSurfaceVariant.withOpacity(0.85),
+              color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.85),
             ),
           ),
         ],
@@ -142,7 +142,7 @@ class PartnerOffersSection extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(6),
-                    color: SberColors.green.withOpacity(0.12),
+                    color: SberColors.green.withValues(alpha: 0.12),
                   ),
                   child: Text(
                     offer.tag,
@@ -192,7 +192,7 @@ class PartnerOffersSection extends StatelessWidget {
                     Icon(
                       Icons.arrow_forward,
                       size: 14,
-                      color: SberColors.green.withOpacity(0.9),
+                      color: SberColors.green.withValues(alpha: 0.9),
                     ),
                     const Spacer(),
                     if (offer.affiliate)

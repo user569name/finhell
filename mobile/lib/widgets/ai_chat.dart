@@ -158,7 +158,7 @@ class _AiChatState extends State<AiChat> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: SberColors.green.withOpacity(0.1),
+                    color: SberColors.green.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: const Text(
@@ -176,7 +176,7 @@ class _AiChatState extends State<AiChat> {
             Container(
               height: 300,
               decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.35),
+                color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: ListView.builder(
@@ -282,7 +282,7 @@ class _Bubble extends StatelessWidget {
           ),
           border: isUser
               ? null
-              : Border.all(color: theme.colorScheme.outlineVariant.withOpacity(0.5)),
+              : Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5)),
         ),
         child: Text(
           message.text,
@@ -310,7 +310,7 @@ class _TypingBubble extends StatelessWidget {
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: theme.colorScheme.outlineVariant.withOpacity(0.5)),
+          border: Border.all(color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5)),
         ),
         child: const SizedBox(
           width: 42,

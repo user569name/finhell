@@ -1,0 +1,61 @@
+name: Build Flutter web preview
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/flutter-web.yml"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate web platform
+        working-directory: mobile
+        run: |
+          cp pubspec.yaml /tmp/finhell_pubspec.yaml
+          cp analysis_options.yaml /tmp/finhell_analysis.yaml
+          cp README.md /tmp/finhell_readme.md
+          cp -R lib /tmp/finhell_lib
+          flutter create . --platforms=web --org ru.finhell --project-name finhell
+          cp /tmp/finhell_pubspec.yaml pubspec.yaml
+          cp /tmp/finhell_analysis.yaml analysis_options.yaml
+          cp /tmp/finhell_readme.md README.md
+          rm -rf lib
+          cp -R /tmp/finhell_lib lib
+          rm -f test/widget_test.dart
+
+      - name: Install dependencies
+        working-directory: mobile
+        run: flutter pub get
+
+      - name: Analyze
+        working-directory: mobile
+        run: flutter analyze --no-fatal-infos
+
+      - name: Build web
+        working-directory: mobile
+        run: |
+          flutter build web --release \
+            --dart-define=API_BASE_URL=http://127.0.0.1:8011
+
+      - name: Upload web build
+        uses: actions/upload-artifact@v4
+        with:
+          name: finhell-web
+          path: mobile/build/web
+          if-no-files-found: error
+          retention-days: 7

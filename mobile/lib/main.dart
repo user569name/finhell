@@ -99,7 +99,7 @@ class _FinhellAppState extends State<FinhellApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'ФинХелл — оптимизатор капитала',
+      title: 'ФинХелл — планировщик капитала',
       debugShowCheckedModeBanner: false,
       theme: SberTheme.light(),
       darkTheme: SberTheme.dark(),

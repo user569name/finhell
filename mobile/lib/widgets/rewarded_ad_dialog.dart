@@ -350,11 +350,11 @@ class _RewardedAdDialogState extends State<RewardedAdDialog> {
             color: theme.colorScheme.surface,
             borderRadius: BorderRadius.circular(28),
             border: Border.all(
-              color: theme.colorScheme.outlineVariant.withOpacity(0.55),
+              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.55),
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(dark ? 0.45 : 0.18),
+                color: Colors.black.withValues(alpha: dark ? 0.45 : 0.18),
                 blurRadius: 34,
                 offset: const Offset(0, 16),
               ),
@@ -379,7 +379,7 @@ class _RewardedAdDialogState extends State<RewardedAdDialog> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: SberColors.green.withOpacity(0.14),
+                              color: SberColors.green.withValues(alpha: 0.14),
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: const Text(
@@ -425,7 +425,7 @@ class _RewardedAdDialogState extends State<RewardedAdDialog> {
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.surfaceContainerHighest
-                        .withOpacity(dark ? 0.45 : 0.5),
+                        .withValues(alpha: dark ? 0.45 : 0.5),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Row(
@@ -481,7 +481,7 @@ class _RewardedAdDialogState extends State<RewardedAdDialog> {
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(
                     fontSize: 10,
-                    color: theme.colorScheme.onSurfaceVariant.withOpacity(0.8),
+                    color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.8),
                   ),
                 ),
               ],
@@ -544,7 +544,7 @@ class _AdStage extends StatelessWidget {
                   height: 54,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withOpacity(0.12),
+                    color: Colors.white.withValues(alpha: 0.12),
                     border: Border.all(color: Colors.white24),
                   ),
                   child: Icon(
@@ -610,7 +610,7 @@ class _AdStage extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: Colors.black.withOpacity(0.28),
+                  color: Colors.black.withValues(alpha: 0.28),
                   border: Border.all(color: Colors.white24),
                 ),
                 child: Text(
@@ -633,7 +633,7 @@ class _AdStage extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: progress,
                   minHeight: 5,
-                  backgroundColor: Colors.white.withOpacity(0.16),
+                  backgroundColor: Colors.white.withValues(alpha: 0.16),
                   valueColor: const AlwaysStoppedAnimation<Color>(
                     SberColors.greenBright,
                   ),

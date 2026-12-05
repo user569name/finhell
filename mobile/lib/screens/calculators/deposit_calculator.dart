@@ -55,6 +55,7 @@ class _DepositCalculatorState extends State<DepositCalculator>
       subtitle: 'Сложный процент, пополнения и НДФЛ с процентов',
       icon: Icons.savings_outlined,
       accent: SberColors.green,
+      showHeader: false,
       children: [
         CalcCard(
           title: 'Параметры вклада',

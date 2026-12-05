@@ -296,7 +296,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        title: const Text('Результаты расчёта'),
+        title: const Text('Ваш план'),
         actions: [
           IconButton(
             tooltip: 'Светлая / тёмная тема',
@@ -324,8 +324,8 @@ class _ResultsScreenState extends State<ResultsScreen> {
             const SizedBox(height: 22),
             _sectionHeader(
               theme,
-              'Три уровня риска',
-              'Одинаковые макроданные, разные компромиссы',
+              'Три стратегии',
+              'Одинаковые данные, разные компромиссы',
             ),
             for (final level in ['low', 'medium', 'high'])
               if (widget.result.riskProfiles[level] != null) ...[
@@ -338,7 +338,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
             const SizedBox(height: 10),
             _sectionHeader(
               theme,
-              'Коридор капитала',
+              'Диапазон капитала',
               'P5–P95 и медиана по выбранному сценарию',
             ),
             Card(
@@ -366,7 +366,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Распределение капитала',
+                            'Как распределится капитал',
                             style: theme.textTheme.titleMedium,
                           ),
                           const SizedBox(height: 2),
@@ -386,7 +386,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
             const SizedBox(height: 22),
             _sectionHeader(
               theme,
-              'Топ сценариев',
+              'Лучшие сценарии',
               'Нажмите на строку, чтобы увидеть состав и налоги',
             ),
             Card(
@@ -403,7 +403,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                     if (index != _options.length - 1)
                       Divider(
                         height: 1,
-                        color: theme.colorScheme.outlineVariant.withOpacity(0.5),
+                        color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
                       ),
                   ],
                 ],
@@ -412,7 +412,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
             const SizedBox(height: 22),
             _sectionHeader(
               theme,
-              'Стресс-тесты',
+              'Если рынок просядет',
               'Что будет при шоках ставки, инфляции и налогов',
             ),
             Card(
@@ -468,8 +468,8 @@ class _ResultsScreenState extends State<ResultsScreen> {
             const SizedBox(height: 22),
             _sectionHeader(
               theme,
-              'AI-объяснение',
-              'Сгенерировано по детерминированному контексту расчёта',
+              'Разбор от AI',
+              'Объяснение по готовому расчёту, без выдуманных цифр',
             ),
             _aiCard(theme),
             if (widget.result.contextId.isNotEmpty) ...[
@@ -508,13 +508,13 @@ class _ResultsScreenState extends State<ResultsScreen> {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
         gradient: const LinearGradient(
-          colors: [Color(0xFF064312), Color(0xFF0B6A22), SberColors.green],
+          colors: [Color(0xFF063A13), Color(0xFF0B6321), Color(0xFF158A3A)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         boxShadow: [
           BoxShadow(
-            color: SberColors.green.withOpacity(0.24),
+            color: SberColors.greenDeep.withValues(alpha: 0.24),
             blurRadius: 30,
             offset: const Offset(0, 14),
           ),
@@ -636,9 +636,9 @@ class _ResultsScreenState extends State<ResultsScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: SberColors.amber.withOpacity(0.1),
+        color: SberColors.amber.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: SberColors.amber.withOpacity(0.3)),
+        border: Border.all(color: SberColors.amber.withValues(alpha: 0.3)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -681,7 +681,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
           children: [
             Row(
               children: [
-                Text('Макроданные', style: theme.textTheme.titleMedium),
+                Text('Рынок сейчас', style: theme.textTheme.titleMedium),
                 const Spacer(),
                 Text(
                   'источник и время',
@@ -816,7 +816,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                   width: 32,
                   height: 32,
                   decoration: BoxDecoration(
-                    color: SberColors.green.withOpacity(0.12),
+                    color: SberColors.green.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(
@@ -859,7 +859,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                     margin: const EdgeInsets.only(bottom: 8),
                     padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                     decoration: BoxDecoration(
-                      color: colors[level]!.withOpacity(0.06),
+                      color: colors[level]!.withValues(alpha: 0.06),
                       borderRadius: BorderRadius.circular(12),
                       border: Border(
                         left: BorderSide(color: colors[level]!, width: 3),
@@ -900,7 +900,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
                         height: 20,
                         margin: const EdgeInsets.only(top: 1),
                         decoration: BoxDecoration(
-                          color: SberColors.green.withOpacity(0.1),
+                          color: SberColors.green.withValues(alpha: 0.1),
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
@@ -935,7 +935,7 @@ class _ResultsScreenState extends State<ResultsScreen> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: SberColors.amber.withOpacity(0.08),
+                  color: SberColors.amber.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(
@@ -1012,12 +1012,17 @@ class _HeroMetric extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 2),
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 14,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
         ],
@@ -1037,7 +1042,7 @@ class _RiskBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
@@ -1067,7 +1072,7 @@ class _MacroTile extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.4),
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -1089,7 +1094,7 @@ class _MacroTile extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                   decoration: BoxDecoration(
-                    color: SberColors.amber.withOpacity(0.16),
+                    color: SberColors.amber.withValues(alpha: 0.16),
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: const Text(
@@ -1144,7 +1149,7 @@ class _TopRow extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       child: Container(
-        color: isSelected ? SberColors.green.withOpacity(0.05) : null,
+        color: isSelected ? SberColors.green.withValues(alpha: 0.05) : null,
         padding: const EdgeInsets.fromLTRB(12, 11, 4, 11),
         child: Row(
           children: [
@@ -1264,10 +1269,10 @@ class _StressRow extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(10, 9, 10, 9),
       decoration: BoxDecoration(
         color: highlighted
-            ? color.withOpacity(0.07)
-            : theme.colorScheme.surfaceContainerHighest.withOpacity(0.3),
+            ? color.withValues(alpha: 0.07)
+            : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.3),
         borderRadius: BorderRadius.circular(12),
-        border: highlighted ? Border.all(color: color.withOpacity(0.3)) : null,
+        border: highlighted ? Border.all(color: color.withValues(alpha: 0.3)) : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1358,7 +1363,7 @@ class _DetailMetric extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerHighest.withOpacity(0.4),
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(

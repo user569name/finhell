@@ -394,7 +394,7 @@ class _AuthScreenState extends State<AuthScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          'Оптимизатор капитала',
+          'Планировщик капитала',
           style: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),

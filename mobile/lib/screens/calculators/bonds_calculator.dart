@@ -72,6 +72,7 @@ class _BondsCalculatorState extends State<BondsCalculator>
       subtitle: 'Корпоративные и муниципальные: купон, риск и налоги',
       icon: Icons.business_center_outlined,
       accent: const Color(0xFF8B5CF6),
+      showHeader: false,
       children: [
         CalcCard(
           title: 'Параметры облигации',

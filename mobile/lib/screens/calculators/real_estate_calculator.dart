@@ -67,6 +67,7 @@ class _RealEstateCalculatorState extends State<RealEstateCalculator>
       subtitle: 'Аренда, рост цены, расходы и налоги',
       icon: Icons.home_work_outlined,
       accent: const Color(0xFFB07A52),
+      showHeader: false,
       children: [
         CalcCard(
           title: 'Параметры объекта',
