@@ -20,7 +20,7 @@ class _RealEstateCalculatorState extends State<RealEstateCalculator>
   final _growth = TextEditingController(text: '6');
   final _purchaseCosts = TextEditingController(text: '2');
   final _saleCosts = TextEditingController(text: '2');
-  final _propertyTax = TextEditingController(text: '0.1');
+  final _propertyTax = TextEditingController(text: '0,1');
   final _inflation = TextEditingController(text: '8');
 
   int _years = 5;

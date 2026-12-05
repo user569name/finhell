@@ -17,7 +17,7 @@ class _OfzCalculatorState extends State<OfzCalculator>
   final _price = TextEditingController(text: '95');
   final _quantity = TextEditingController(text: '10');
   final _coupon = TextEditingController(text: '12');
-  final _commission = TextEditingController(text: '0.3');
+  final _commission = TextEditingController(text: '0,3');
   final _inflation = TextEditingController(text: '8');
 
   int _years = 3;

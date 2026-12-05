@@ -303,28 +303,31 @@ class _HomeScreenState extends State<HomeScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Укажите адрес, по которому доступен FastAPI. '
-              'Для эмулятора — http://10.0.2.2:8002, для телефона — '
-              'http://<IP-компьютера>:8002.',
-              style: TextStyle(fontSize: 12),
+              'Приложение подключается к вашему серверу ФинХелл. '
+              'На телефоне укажите IP компьютера в той же Wi-Fi сети — '
+              'например, http://192.168.1.10:8002. '
+              'Для эмулятора подойдёт http://10.0.2.2:8002.',
+              style: TextStyle(fontSize: 12, height: 1.4),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
               autofocus: true,
               keyboardType: TextInputType.url,
-              decoration: const InputDecoration(labelText: 'API_BASE_URL'),
+              decoration: const InputDecoration(labelText: 'Адрес API'),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
+            style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
             child: const Text('Отмена'),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.of(dialogContext).pop(controller.text.trim()),
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
             child: const Text('Сохранить'),
           ),
         ],
@@ -1063,6 +1066,9 @@ class _HomeScreenState extends State<HomeScreen> {
     } else {
       costLine = 'Не хватает токенов: нужно $cost, на балансе $balance';
     }
+    // На узких экранах кнопка уже, а подпись переносится на две строки,
+    // чтобы стоимость и подсказка не обрезались многоточием.
+    final compact = MediaQuery.sizeOf(context).width < 380;
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 10),
       decoration: BoxDecoration(
@@ -1104,7 +1110,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Text(
                       costLine,
-                      maxLines: 1,
+                      maxLines: compact ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
                         fontSize: 10.5,
@@ -1121,7 +1127,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           : enough
                           ? 'Занимает несколько секунд'
                           : 'Посмотрите видео или пополните баланс',
-                      maxLines: 1,
+                      maxLines: compact ? 2 : 1,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.bodySmall?.copyWith(
                         fontSize: 10,
@@ -1133,7 +1139,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(width: 12),
               SizedBox(
-                width: 156,
+                width: compact ? 132 : 156,
                 child: FilledButton(
                   onPressed: _loading ? null : _run,
                   style: FilledButton.styleFrom(
@@ -1186,6 +1192,7 @@ class _HomeScreenState extends State<HomeScreen> {
         labelText: label,
         suffixText: '₽',
         helperText: helper,
+        helperMaxLines: 2,
       ),
     );
   }

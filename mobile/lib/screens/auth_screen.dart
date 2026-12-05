@@ -114,28 +114,31 @@ class _AuthScreenState extends State<AuthScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Для эмулятора — http://10.0.2.2:8002. '
-              'Для телефона укажите IP компьютера в той же Wi-Fi сети, '
-              'например http://192.168.1.10:8002.',
-              style: TextStyle(fontSize: 12),
+              'Приложение подключается к вашему серверу ФинХелл. '
+              'На телефоне укажите IP компьютера в той же Wi-Fi сети — '
+              'например, http://192.168.1.10:8002. '
+              'Для эмулятора подойдёт http://10.0.2.2:8002.',
+              style: TextStyle(fontSize: 12, height: 1.4),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
               autofocus: true,
               keyboardType: TextInputType.url,
-              decoration: const InputDecoration(labelText: 'API_BASE_URL'),
+              decoration: const InputDecoration(labelText: 'Адрес API'),
             ),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(),
+            style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
             child: const Text('Отмена'),
           ),
           FilledButton(
             onPressed: () =>
                 Navigator.of(dialogContext).pop(controller.text.trim()),
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
             child: const Text('Сохранить'),
           ),
         ],
@@ -325,8 +328,8 @@ class _AuthScreenState extends State<AuthScreen> {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Пароль хранится на сервере только в виде PBKDF2-хеша. '
-                      'Токен действует 30 дней.',
+                      'Пароль не хранится в открытом виде. '
+                      'Сессия действует 30 дней.',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: theme.colorScheme.onSurfaceVariant,

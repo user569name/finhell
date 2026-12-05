@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'models/auth_models.dart';
 import 'screens/auth_screen.dart';
@@ -104,6 +105,13 @@ class _FinhellAppState extends State<FinhellApp> {
       theme: SberTheme.light(),
       darkTheme: SberTheme.dark(),
       themeMode: _mode,
+      locale: const Locale('ru'),
+      supportedLocales: const [Locale('ru')],
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       home: _booting
           ? const _BootScreen()
           : _session == null

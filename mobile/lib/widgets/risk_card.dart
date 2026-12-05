@@ -42,13 +42,14 @@ String formatMoney(double value) {
   final absolute = value.abs();
   final String text;
   if (absolute >= 1000000) {
-    text = '${(absolute / 1000000).toStringAsFixed(2).replaceAll('.', ',')} млн';
+    text =
+        '${(absolute / 1000000).toStringAsFixed(2).replaceAll('.', ',')}\u00A0млн';
   } else if (absolute >= 1000) {
-    text = '${(absolute / 1000).toStringAsFixed(0)} тыс.';
+    text = '${(absolute / 1000).toStringAsFixed(0)}\u00A0тыс.';
   } else {
     text = absolute.toStringAsFixed(0);
   }
-  return '${negative ? '−' : ''}$text ₽';
+  return '${negative ? '−' : ''}$text\u00A0₽';
 }
 
 String formatPercent(double value, [int digits = 1]) {
@@ -166,6 +167,7 @@ class RiskCard extends StatelessWidget {
               _CompositionBar(allocation: best.allocation),
               const SizedBox(height: 12),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
                     child: Text(
@@ -178,6 +180,11 @@ class RiskCard extends StatelessWidget {
                   ),
                   TextButton(
                     onPressed: onOpen,
+                    style: TextButton.styleFrom(
+                      minimumSize: const Size(0, 36),
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
                     child: Text('Все сценарии →', style: TextStyle(color: accent)),
                   ),
                 ],

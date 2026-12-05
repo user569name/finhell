@@ -17,7 +17,7 @@ class _BondsCalculatorState extends State<BondsCalculator>
   final _price = TextEditingController(text: '100');
   final _quantity = TextEditingController(text: '10');
   final _coupon = TextEditingController(text: '16');
-  final _commission = TextEditingController(text: '0.3');
+  final _commission = TextEditingController(text: '0,3');
   final _defaultProbability = TextEditingController(text: '1');
   final _recovery = TextEditingController(text: '40');
   final _inflation = TextEditingController(text: '8');

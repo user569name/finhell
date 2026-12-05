@@ -73,43 +73,94 @@ class ProfileScreen extends StatelessWidget {
     if (confirmed == true) await onLogout();
   }
 
-  void _showAbout(BuildContext context) {
-    showAboutDialog(
+  Future<void> _showAbout(BuildContext context) async {
+    final theme = Theme.of(context);
+    final action = await showDialog<String>(
       context: context,
-      applicationName: 'ФинХелл',
-      applicationVersion: appVersion,
-      applicationIcon: Container(
-        width: 46,
-        height: 46,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(14),
-          gradient: const LinearGradient(
-            colors: [SberColors.greenBright, SberColors.greenDark],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+      builder: (dialogContext) => AlertDialog(
+        title: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(13),
+                gradient: const LinearGradient(
+                  colors: [SberColors.greenBright, SberColors.greenDark],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+              alignment: Alignment.center,
+              child: const Text(
+                'Ф',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(child: Text('ФинХелл')),
+          ],
         ),
-        alignment: Alignment.center,
-        child: const Text(
-          'Ф',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-          ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Версия $appVersion · Android',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Планировщик капитала: помогает собрать портфель под вашу '
+              'цель, срок и отношение к риску.',
+              style: TextStyle(fontSize: 13, height: 1.4),
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'Данные: Банк России и Московская биржа. Расчёты выполняются '
+              'на вашем сервере ФинХелл.',
+              style: TextStyle(fontSize: 13, height: 1.4),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Не является индивидуальной инвестиционной рекомендацией.',
+              style: TextStyle(
+                fontSize: 11,
+                height: 1.4,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop('licenses'),
+            style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
+            child: const Text('Лицензии'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+            child: const Text('Закрыть'),
+          ),
+        ],
       ),
-      applicationLegalese:
-          'Планировщик капитала. Расчёты носят информационный характер '
-          'и не являются индивидуальной инвестиционной рекомендацией.',
-      children: const [
-        SizedBox(height: 14),
-        Text(
-          'Данные: Банк России и Московская биржа. '
-          'Расчёты выполняются на вашем сервере ФинХелл.',
-        ),
-      ],
     );
+    if (action == 'licenses' && context.mounted) {
+      showLicensePage(
+        context: context,
+        applicationName: 'ФинХелл',
+        applicationVersion: appVersion,
+      );
+    }
   }
 
   @override

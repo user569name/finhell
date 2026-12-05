@@ -1066,9 +1066,19 @@ class _MacroTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final date = point.updatedAt.length >= 10
-        ? point.updatedAt.substring(0, 10)
-        : point.updatedAt;
+    final rawDate = point.updatedAt;
+    final date = rawDate.length >= 10
+        ? '${rawDate.substring(8, 10)}.'
+              '${rawDate.substring(5, 7)}.'
+              '${rawDate.substring(0, 4)}'
+        : rawDate;
+    // Бейдж «демо» уже показан отдельно — убираем дубль из подписи источника.
+    final source = point.source
+        .replaceAll(RegExp(r'\s*/\s*демо\s*$', caseSensitive: false), '')
+        .trim();
+    final note = [if (source.isNotEmpty) source, if (date.isNotEmpty) date].join(
+      ' · ',
+    );
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -1115,11 +1125,12 @@ class _MacroTile extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            '${point.source} · $date',
-            maxLines: 1,
+            note,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 9,
+              height: 1.3,
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
