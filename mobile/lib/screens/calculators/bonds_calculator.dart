@@ -88,7 +88,7 @@ class _BondsCalculatorState extends State<BondsCalculator>
               onChanged: (value) => setState(() => _isCorporate = value),
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcField(
@@ -110,7 +110,7 @@ class _BondsCalculatorState extends State<BondsCalculator>
               ],
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcField(
@@ -132,7 +132,7 @@ class _BondsCalculatorState extends State<BondsCalculator>
               ],
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcDropdown<int>(
@@ -167,7 +167,7 @@ class _BondsCalculatorState extends State<BondsCalculator>
               ],
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcField(
@@ -190,7 +190,7 @@ class _BondsCalculatorState extends State<BondsCalculator>
             ),
             if (_isCorporate) ...[
               const SizedBox(height: 12),
-              Row(
+              CalcFieldRow(
                 children: [
                   Expanded(
                     child: CalcField(

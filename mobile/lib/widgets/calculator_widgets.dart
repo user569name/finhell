@@ -201,6 +201,40 @@ class CalcField extends StatelessWidget {
   }
 }
 
+/// Ряд из двух полей калькулятора.
+///
+/// На узком экране поля встают друг под другом: длинные подписи вроде
+/// «Первоначальный взнос» перестают обрезаться и не ломают вёрстку.
+class CalcFieldRow extends StatelessWidget {
+  const CalcFieldRow({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 320) {
+          return Row(children: children);
+        }
+        final fields = <Widget>[
+          for (final child in children)
+            if (child is Expanded) child.child,
+        ];
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var index = 0; index < fields.length; index++) ...[
+              if (index > 0) const SizedBox(height: 12),
+              fields[index],
+            ],
+          ],
+        );
+      },
+    );
+  }
+}
+
 class CalcDropdown<T> extends StatelessWidget {
   const CalcDropdown({
     super.key,

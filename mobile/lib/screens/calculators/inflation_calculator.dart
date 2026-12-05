@@ -65,7 +65,7 @@ class _InflationCalculatorState extends State<InflationCalculator>
               onChanged: _changed,
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcField(
@@ -94,7 +94,7 @@ class _InflationCalculatorState extends State<InflationCalculator>
               ],
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcField(

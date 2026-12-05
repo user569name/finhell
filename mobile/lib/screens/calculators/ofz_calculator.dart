@@ -67,7 +67,7 @@ class _OfzCalculatorState extends State<OfzCalculator>
           title: 'Параметры ОФЗ',
           subtitle: 'Цена указана в процентах от номинала.',
           children: [
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcField(
@@ -89,7 +89,7 @@ class _OfzCalculatorState extends State<OfzCalculator>
               ],
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcField(
@@ -111,7 +111,7 @@ class _OfzCalculatorState extends State<OfzCalculator>
               ],
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcDropdown<int>(
@@ -146,7 +146,7 @@ class _OfzCalculatorState extends State<OfzCalculator>
               ],
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcField(

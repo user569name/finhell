@@ -80,7 +80,7 @@ class _RealEstateCalculatorState extends State<RealEstateCalculator>
               onChanged: _changed,
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcField(
@@ -103,7 +103,7 @@ class _RealEstateCalculatorState extends State<RealEstateCalculator>
               ],
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcField(
@@ -126,7 +126,7 @@ class _RealEstateCalculatorState extends State<RealEstateCalculator>
               ],
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcDropdown<int>(
@@ -168,7 +168,7 @@ class _RealEstateCalculatorState extends State<RealEstateCalculator>
               ],
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcField(
@@ -190,7 +190,7 @@ class _RealEstateCalculatorState extends State<RealEstateCalculator>
               ],
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcField(

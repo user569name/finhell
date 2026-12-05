@@ -594,23 +594,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     },
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _moneyField(_expenses, 'Расходы в месяц'),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextFormField(
-                          controller: _emergencyMonths,
-                          keyboardType: TextInputType.number,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                          decoration: const InputDecoration(
-                            labelText: 'Подушка, мес.',
-                          ),
-                        ),
-                      ),
-                    ],
+                  _moneyField(_expenses, 'Расходы в месяц'),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _emergencyMonths,
+                    keyboardType: TextInputType.number,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    decoration: const InputDecoration(
+                      labelText: 'Подушка, мес.',
+                      helperText: 'Сколько месяцев расходов держите запасом',
+                    ),
                   ),
                   const SizedBox(height: 12),
                   _creditToggle(theme),

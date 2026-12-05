@@ -73,7 +73,7 @@ class _MortgageCalculatorState extends State<MortgageCalculator>
               onChanged: _changed,
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcField(
@@ -95,7 +95,7 @@ class _MortgageCalculatorState extends State<MortgageCalculator>
               ],
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcDropdown<int>(
@@ -130,7 +130,7 @@ class _MortgageCalculatorState extends State<MortgageCalculator>
               ],
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcField(

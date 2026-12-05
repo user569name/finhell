@@ -70,7 +70,7 @@ class _CreditCalculatorState extends State<CreditCalculator>
               onChanged: _changed,
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcField(
@@ -99,7 +99,7 @@ class _CreditCalculatorState extends State<CreditCalculator>
               ],
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcDropdown<bool>(
@@ -128,7 +128,7 @@ class _CreditCalculatorState extends State<CreditCalculator>
               ],
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcField(

@@ -68,7 +68,7 @@ class _DepositCalculatorState extends State<DepositCalculator>
               onChanged: _changed,
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcField(
@@ -98,7 +98,7 @@ class _DepositCalculatorState extends State<DepositCalculator>
               ],
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcField(
@@ -126,7 +126,7 @@ class _DepositCalculatorState extends State<DepositCalculator>
               ],
             ),
             const SizedBox(height: 12),
-            Row(
+            CalcFieldRow(
               children: [
                 Expanded(
                   child: CalcField(
