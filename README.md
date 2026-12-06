@@ -147,8 +147,8 @@ mobile/                       Flutter-клиент Android (APK в Releases)
 ## Android APK
 
 Готовый release APK:
-[Finhell-v0.6.0.apk](https://github.com/user569name/finhell/releases/download/v0.6.0/Finhell-v0.6.0.apk)
-(~54 МБ, package `ru.finhell.finhell`, minSdk 24, targetSdk 36). Собирается
+[Finhell-v0.7.0.apk](https://github.com/user569name/finhell/releases/download/v0.7.0/Finhell-v0.7.0.apk)
+(~56 МБ, package `ru.finhell.finhell`, minSdk 24, targetSdk 36). Собирается
 в GitHub Actions workflow `.github/workflows/android-apk.yml`. При первом
 запуске приложение попросит зарегистрироваться по email или войти.
 
@@ -167,10 +167,10 @@ mobile/                       Flutter-клиент Android (APK в Releases)
 калькуляторы доступны на сайте в разделе `/calculators`.
 
 ```powershell
-adb install -r Finhell-release.apk
+adb install -r Finhell-v0.7.0.apk
 ```
 
-Адрес API меняется в меню аккаунта («Адрес сервера»): для эмулятора —
+Адрес API меняется в «Профиле» → «Адрес сервера»: для эмулятора —
 `http://10.0.2.2:8002`, для телефона — `http://<IP-компьютера>:8002`.
 
 ## API v2

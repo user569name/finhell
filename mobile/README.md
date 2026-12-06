@@ -7,8 +7,7 @@ Flutter-клиент для Android, iOS и web к API `DefultCredit/optimizer` 
 Manrope, светлая и тёмная темы.
 
 > Release APK собирается в GitHub Actions (`.github/workflows/android-apk.yml`).
-> Готовый файл — в разделе Releases репозитория и в корне проекта
-> (`Finhell-release.apk`).
+> Готовый файл — в разделе Releases репозитория (`Finhell-v0.7.0.apk`).
 
 ## Требования
 
@@ -142,13 +141,12 @@ server-side verification) или одноразовый токен реклам�
 ## APK для Android
 
 Готовый release APK: скачайте `Finhell-v0.7.0.apk` из
-[Releases](https://github.com/user569name/finhell/releases) или возьмите
-`Finhell-release.apk` из корня проекта.
+[Releases](https://github.com/user569name/finhell/releases).
 
 Установка на подключённое устройство:
 
 ```powershell
-adb install -r Finhell-release.apk
+adb install -r Finhell-v0.7.0.apk
 ```
 
 APK содержит разрешения `INTERNET` и `usesCleartextTraffic`, поэтому может
