@@ -302,12 +302,27 @@ class _HomeScreenState extends State<HomeScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Приложение подключается к вашему серверу ФинХелл. '
-              'На телефоне укажите IP компьютера в той же Wi-Fi сети — '
-              'например, http://192.168.1.10:8002. '
-              'Для эмулятора подойдёт http://10.0.2.2:8002.',
-              style: TextStyle(fontSize: 12, height: 1.4),
+            const Text.rich(
+              TextSpan(
+                style: TextStyle(fontSize: 12, height: 1.45),
+                children: [
+                  TextSpan(
+                    text: 'Приложение подключается к вашему серверу ФинХелл. '
+                        'На телефоне укажите IP компьютера в той же Wi-Fi '
+                        'сети.\n',
+                  ),
+                  TextSpan(
+                    text: 'Для телефона:\n',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  TextSpan(text: 'http://192.168.1.10:8002\n'),
+                  TextSpan(
+                    text: 'Для эмулятора:\n',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  TextSpan(text: 'http://10.0.2.2:8002'),
+                ],
+              ),
             ),
             const SizedBox(height: 12),
             TextField(

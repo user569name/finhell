@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../models/optimizer_models.dart';
 import '../theme/sber_theme.dart';
+import 'risk_card.dart';
 
 /// «Веер» капитала: коридор P5–P95, медиана P50 и линия взносов.
 class FanChart extends StatelessWidget {
@@ -151,6 +152,46 @@ class FanChart extends StatelessWidget {
                   dashArray: [4, 4],
                 ),
               ),
+              lineTouchData: LineTouchData(
+                touchTooltipData: LineTouchTooltipData(
+                  getTooltipColor: (_) => theme.colorScheme.inverseSurface,
+                  tooltipRoundedRadius: 10,
+                  tooltipPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  maxContentWidth: 220,
+                  fitInsideHorizontally: true,
+                  fitInsideVertically: true,
+                  getTooltipItems: (spots) => [
+                    for (final spot in spots)
+                      if (spot.barIndex == 1)
+                        LineTooltipItem(
+                          'Медиана · ${_horizon(spot.x)}\n'
+                          '${formatMoney(spot.y)}',
+                          TextStyle(
+                            color: theme.colorScheme.onInverseSurface,
+                            fontSize: 12,
+                            height: 1.35,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        )
+                      else if (spot.barIndex == 3)
+                        LineTooltipItem(
+                          'Внесено · ${_horizon(spot.x)}\n'
+                          '${formatMoney(spot.y)}',
+                          TextStyle(
+                            color: theme.colorScheme.onInverseSurface
+                                .withValues(alpha: 0.78),
+                            fontSize: 12,
+                            height: 1.35,
+                          ),
+                        )
+                      else
+                        null,
+                  ],
+                ),
+              ),
               borderData: FlBorderData(show: false),
             ),
           ),
@@ -174,6 +215,15 @@ class FanChart extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  static String _horizon(double years) {
+    final months = (years * 12).round();
+    if (months <= 0) return 'старт';
+    if (months < 12) return '$months мес.';
+    final wholeYears = months ~/ 12;
+    final rest = months % 12;
+    return rest == 0 ? '$wholeYears г.' : '$wholeYears г. $rest мес.';
   }
 
   static String _compact(double value) {

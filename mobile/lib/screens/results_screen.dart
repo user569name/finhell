@@ -720,41 +720,29 @@ class _ResultsScreenState extends State<ResultsScreen> {
     if (!items.any((option) => option.id == selected.id)) {
       items.add(selected);
     }
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Сценарий на графике', style: theme.textTheme.titleMedium),
-              const SizedBox(height: 2),
-              Text(
-                'P5 ${formatMoney(selected.monteCarlo.terminalP5)} · '
-                'P50 ${formatMoney(selected.monteCarlo.terminalP50)} · '
-                'P95 ${formatMoney(selected.monteCarlo.terminalP95)}',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-            ],
+        Text('Сценарий на графике', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 2),
+        Text(
+          'P5 ${formatMoney(selected.monteCarlo.terminalP5)} · '
+          'P50 ${formatMoney(selected.monteCarlo.terminalP50)} · '
+          'P95 ${formatMoney(selected.monteCarlo.terminalP95)}',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
-        const SizedBox(width: 10),
-        DropdownButton<String>(
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(
           value: selected.id,
-          underline: const SizedBox.shrink(),
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Сценарий'),
           items: [
             for (final option in items)
               DropdownMenuItem(
                 value: option.id,
-                child: SizedBox(
-                  width: 120,
-                  child: Text(
-                    option.name,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                ),
+                child: Text(option.name, overflow: TextOverflow.ellipsis),
               ),
           ],
           onChanged: (id) {

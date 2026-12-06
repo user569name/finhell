@@ -73,7 +73,7 @@ class AdBannerSlot extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       'Ещё один расчёт — бесплатно',
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontSize: 12.5,
