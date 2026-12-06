@@ -737,12 +737,25 @@ class _ResultsScreenState extends State<ResultsScreen> {
         DropdownButtonFormField<String>(
           value: selected.id,
           isExpanded: true,
+          itemHeight: null,
+          selectedItemBuilder: (context) => [
+            for (final option in items)
+              Text(
+                option.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+          ],
           decoration: const InputDecoration(labelText: 'Сценарий'),
           items: [
             for (final option in items)
               DropdownMenuItem(
                 value: option.id,
-                child: Text(option.name, overflow: TextOverflow.ellipsis),
+                child: Text(
+                  option.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
           ],
           onChanged: (id) {
