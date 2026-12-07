@@ -22,10 +22,11 @@ class ProfileScreen extends StatelessWidget {
     required this.onWatchAd,
     required this.onEditServer,
     required this.onLogout,
+    required this.onSignIn,
   });
 
   final ApiClient api;
-  final AuthUser user;
+  final AuthUser? user;
   final TokenStatus? tokens;
   final bool isDark;
   final VoidCallback onToggleTheme;
@@ -33,6 +34,7 @@ class ProfileScreen extends StatelessWidget {
   final VoidCallback onWatchAd;
   final Future<void> Function() onEditServer;
   final Future<void> Function() onLogout;
+  final VoidCallback onSignIn;
 
   static const String appVersion = '0.7.0';
 
@@ -166,6 +168,7 @@ class ProfileScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final user = this.user;
     final premium = tokens?.premium ?? false;
     final balance = tokens?.tokens;
     return ListView(
@@ -180,9 +183,17 @@ class ProfileScreen extends StatelessWidget {
         const SizedBox(height: 6),
         Text('Профиль', style: theme.textTheme.displaySmall),
         const SizedBox(height: 16),
-        _ProfileHeader(user: user, premium: premium, until: tokens?.premiumUntil),
-        const SizedBox(height: 14),
-        _tokensCard(context, theme, premium: premium, balance: balance),
+        if (user == null)
+          _guestCard(theme)
+        else ...[
+          _ProfileHeader(
+            user: user,
+            premium: premium,
+            until: tokens?.premiumUntil,
+          ),
+          const SizedBox(height: 14),
+          _tokensCard(context, theme, premium: premium, balance: balance),
+        ],
         const SizedBox(height: 22),
         Text(
           'НАСТРОЙКИ',
@@ -227,14 +238,16 @@ class ProfileScreen extends StatelessWidget {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              _rowDivider(theme),
-              _SettingRow(
-                icon: Icons.logout,
-                title: 'Выйти из аккаунта',
-                titleColor: SberColors.red,
-                iconColor: SberColors.red,
-                onTap: () => _confirmLogout(context),
-              ),
+              if (user != null) ...[
+                _rowDivider(theme),
+                _SettingRow(
+                  icon: Icons.logout,
+                  title: 'Выйти из аккаунта',
+                  titleColor: SberColors.red,
+                  iconColor: SberColors.red,
+                  onTap: () => _confirmLogout(context),
+                ),
+              ],
             ],
           ),
         ),
@@ -257,6 +270,89 @@ class ProfileScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _guestCard(ThemeData theme) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: SberColors.green.withValues(alpha: 0.22)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: SberColors.greenSoft,
+                ),
+                child: const Icon(
+                  Icons.person_outline,
+                  color: SberColors.greenDark,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Вы в гостевом режиме',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Калькуляторы доступны без ограничений',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 11,
+                        height: 1.35,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Войдите или создайте бесплатный аккаунт, чтобы строить прогноз '
+            'капитала, сохранять расчёты и получать AI-разбор.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontSize: 11.5,
+              height: 1.45,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: onSignIn,
+              icon: const Icon(Icons.login_rounded, size: 18),
+              label: const Text('Войти или зарегистрироваться'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(46),
+                textStyle: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

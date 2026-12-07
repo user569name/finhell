@@ -10,11 +10,13 @@ class AuthScreen extends StatefulWidget {
     super.key,
     required this.api,
     required this.onAuthenticated,
+    this.initialRegister = false,
     this.onBaseUrlChanged,
   });
 
   final ApiClient api;
   final Future<void> Function(AuthSession session) onAuthenticated;
+  final bool initialRegister;
   final Future<void> Function(String baseUrl)? onBaseUrlChanged;
 
   @override
@@ -32,6 +34,12 @@ class _AuthScreenState extends State<AuthScreen> {
   bool _obscure = true;
   bool _loading = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _register = widget.initialRegister;
+  }
 
   @override
   void dispose() {
@@ -183,6 +191,7 @@ class _AuthScreenState extends State<AuthScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final dark = theme.brightness == Brightness.dark;
+    final canPop = Navigator.of(context).canPop();
     return Scaffold(
       body: Container(
         decoration: BoxDecoration(
@@ -203,6 +212,25 @@ class _AuthScreenState extends State<AuthScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (canPop) ...[
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: _loading
+                              ? null
+                              : () => Navigator.of(context).maybePop(),
+                          icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                          label: const Text('Назад'),
+                          style: TextButton.styleFrom(
+                            foregroundColor:
+                                theme.colorScheme.onSurfaceVariant,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: const Size(0, 40),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                    ],
                     _brand(theme),
                     const SizedBox(height: 26),
                     Container(
@@ -342,6 +370,24 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
+                    if (canPop) ...[
+                      TextButton.icon(
+                        onPressed: _loading
+                            ? null
+                            : () => Navigator.of(context).maybePop(),
+                        icon: const Icon(Icons.explore_outlined, size: 17),
+                        label: const Text('Продолжить без входа'),
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size.fromHeight(44),
+                          foregroundColor: theme.colorScheme.onSurfaceVariant,
+                          textStyle: const TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                    ],
                     Text(
                       'Пароль не хранится в открытом виде. '
                       'Сессия действует 30 дней.',

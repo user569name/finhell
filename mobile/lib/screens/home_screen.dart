@@ -9,6 +9,7 @@ import '../widgets/ad_banner_slot.dart';
 import '../widgets/billing_sheet.dart';
 import '../widgets/partner_offers.dart';
 import '../widgets/rewarded_ad_dialog.dart';
+import 'auth_screen.dart';
 import 'calculators_screen.dart';
 import 'profile_screen.dart';
 import 'results_screen.dart';
@@ -17,7 +18,8 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.api,
-    required this.user,
+    required this.session,
+    required this.onAuthenticated,
     required this.onLogout,
     required this.isDark,
     required this.onToggleTheme,
@@ -25,7 +27,8 @@ class HomeScreen extends StatefulWidget {
   });
 
   final ApiClient api;
-  final AuthUser user;
+  final AuthSession? session;
+  final Future<void> Function(AuthSession session) onAuthenticated;
   final Future<void> Function() onLogout;
   final bool isDark;
   final VoidCallback onToggleTheme;
@@ -37,6 +40,8 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _tab = 0;
+
+  bool get _signedIn => widget.session != null;
 
   final _capital = TextEditingController(text: '500000');
   final _monthly = TextEditingController(text: '20000');
@@ -64,6 +69,24 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    if (_signedIn) {
+      _refreshTokens();
+      _loadMonetization();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant HomeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.session?.token == widget.session?.token) return;
+    if (widget.session == null) {
+      setState(() {
+        _tokens = null;
+        _monetization = null;
+        _tokensLoading = false;
+      });
+      return;
+    }
     _refreshTokens();
     _loadMonetization();
   }
@@ -117,6 +140,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _refreshTokens() async {
+    if (!_signedIn) return;
     final request = ++_tokenRequest;
     if (mounted) setState(() => _tokensLoading = true);
     try {
@@ -133,6 +157,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadMonetization() async {
+    if (!_signedIn) return;
     try {
       final info = await widget.api.fetchMonetization();
       if (!mounted) return;
@@ -142,7 +167,28 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _openAuth({bool register = false}) async {
+    if (!mounted) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => AuthScreen(
+          api: widget.api,
+          initialRegister: register,
+          onAuthenticated: (session) async {
+            await widget.onAuthenticated(session);
+            if (mounted) Navigator.of(context).pop();
+          },
+          onBaseUrlChanged: widget.onBaseUrlChanged,
+        ),
+      ),
+    );
+  }
+
   Future<void> _openBillingSheet({BillingTab tab = BillingTab.premium}) async {
+    if (!_signedIn) {
+      await _openAuth();
+      return;
+    }
     await openBillingSheet(
       context,
       api: widget.api,
@@ -154,6 +200,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _openAdDialog({bool insufficient = false}) async {
+    if (!_signedIn) {
+      await _openAuth();
+      return;
+    }
     var status = _tokens;
     if (status == null) {
       await _refreshTokens();
@@ -207,6 +257,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _run() async {
     if (_loading) return;
+    if (!_signedIn) {
+      await _openAuth();
+      return;
+    }
     if (_number(_capital) <= 0 && _number(_monthly) <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -379,7 +433,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const CalculatorsScreen(),
           ProfileScreen(
             api: widget.api,
-            user: widget.user,
+            user: widget.session?.user,
             tokens: _tokens,
             isDark: widget.isDark,
             onToggleTheme: widget.onToggleTheme,
@@ -389,6 +443,9 @@ class _HomeScreenState extends State<HomeScreen> {
             },
             onEditServer: _editServer,
             onLogout: widget.onLogout,
+            onSignIn: () {
+              _openAuth();
+            },
           ),
         ],
       ),
@@ -397,7 +454,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onDestinationSelected: (value) {
           FocusScope.of(context).unfocus();
           setState(() => _tab = value);
-          if (value == 0 || value == 2) _refreshTokens();
+          if (_signedIn && (value == 0 || value == 2)) _refreshTokens();
         },
         destinations: const [
           NavigationDestination(
@@ -475,7 +532,49 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
-      actions: [_tokenChip(theme), const SizedBox(width: 16)],
+      actions: [
+        if (_signedIn) _tokenChip(theme) else _loginButton(theme),
+        const SizedBox(width: 16),
+      ],
+    );
+  }
+
+  Widget _loginButton(ThemeData theme) {
+    return Tooltip(
+      message: 'Войти или зарегистрироваться',
+      child: Material(
+        color: SberColors.greenSoft,
+        borderRadius: BorderRadius.circular(999),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(999),
+          onTap: () => _openAuth(),
+          child: Container(
+            height: 34,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: SberColors.greenDark.withValues(alpha: 0.16),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: const [
+                Icon(Icons.login_rounded, size: 15, color: SberColors.greenDark),
+                SizedBox(width: 5),
+                Text(
+                  'Войти',
+                  style: TextStyle(
+                    color: SberColors.greenDark,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -547,7 +646,8 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _planTab(ThemeData theme) {
     final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
     final premium = _tokens?.premium ?? false;
-    final showAds = !premium && _monetization?.ads.enabled != false;
+    final showAds =
+        _signedIn && !premium && _monetization?.ads.enabled != false;
     return Column(
       children: [
         Expanded(
@@ -556,6 +656,10 @@ class _HomeScreenState extends State<HomeScreen> {
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             children: [
               _hero(theme),
+              if (!_signedIn) ...[
+                const SizedBox(height: 12),
+                _guestPlanCard(theme),
+              ],
               const SizedBox(height: 16),
               _stepCard(
                 theme,
@@ -728,7 +832,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   onGoPremium: () => _openBillingSheet(),
                 ),
               ],
-              if (!premium && (_monetization?.offers.isNotEmpty ?? false)) ...[
+              if (_signedIn &&
+                  !premium &&
+                  (_monetization?.offers.isNotEmpty ?? false)) ...[
                 const SizedBox(height: 18),
                 PartnerOffersSection(
                   offers: _monetization!.offers,
@@ -865,6 +971,92 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _guestPlanCard(ThemeData theme) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 15),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: SberColors.green.withValues(alpha: 0.22)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: SberColors.greenSoft,
+                  border: Border.all(
+                    color: SberColors.green.withValues(alpha: 0.2),
+                  ),
+                ),
+                child: const Icon(
+                  Icons.lock_outline,
+                  size: 19,
+                  color: SberColors.greenDark,
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Прогноз — после входа',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Калькуляторы уже доступны без регистрации',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        fontSize: 10.5,
+                        height: 1.35,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Создайте бесплатный аккаунт, чтобы построить план капитала, '
+            'увидеть диапазон исходов и сохранить доступ к расчётам.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontSize: 11,
+              height: 1.45,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: () => _openAuth(),
+              icon: const Icon(Icons.login_rounded, size: 17),
+              label: const Text('Войти или зарегистрироваться'),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(44),
+                textStyle: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ),
           ),
         ],
@@ -1067,12 +1259,16 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _actionDock(ThemeData theme, {required bool premium}) {
+    final signedIn = _signedIn;
     final cost =
         _tokens?.effectiveCalculationCost ?? _tokens?.calculationCost ?? 1;
     final balance = _tokens?.tokens;
-    final enough = premium || balance == null || balance >= cost;
+    final enough =
+        !signedIn || premium || balance == null || balance >= cost;
     final String costLine;
-    if (premium) {
+    if (!signedIn) {
+      costLine = 'Прогноз — после входа';
+    } else if (premium) {
       costLine = 'Premium · расчёт без токенов';
     } else if (balance == null) {
       costLine = 'Стоимость: $cost ${_tokenWord(cost)}';
@@ -1139,6 +1335,8 @@ class _HomeScreenState extends State<HomeScreen> {
                     Text(
                       _loading
                           ? (_message.isEmpty ? 'Считаем сценарии…' : _message)
+                          : !signedIn
+                          ? 'Калькуляторы уже открыты без регистрации'
                           : enough
                           ? 'Занимает несколько секунд'
                           : 'Посмотрите видео или пополните баланс',
@@ -1156,7 +1354,11 @@ class _HomeScreenState extends State<HomeScreen> {
               SizedBox(
                 width: compact ? 132 : 156,
                 child: FilledButton(
-                  onPressed: _loading ? null : _run,
+                  onPressed: _loading
+                      ? null
+                      : signedIn
+                      ? _run
+                      : () => _openAuth(),
                   style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(48),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -1177,7 +1379,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             Text('$_progress%'),
                           ],
                         )
-                      : const Text('Рассчитать'),
+                      : Text(signedIn ? 'Рассчитать' : 'Войти'),
                 ),
               ),
             ],

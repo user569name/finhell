@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'models/auth_models.dart';
-import 'screens/auth_screen.dart';
 import 'screens/home_screen.dart';
 import 'services/api_client.dart';
 import 'services/auth_store.dart';
@@ -114,27 +113,21 @@ class _FinhellAppState extends State<FinhellApp> {
       ],
       home: _booting
           ? const _BootScreen()
-          : _session == null
-              ? AuthScreen(
-                  api: _api,
-                  onAuthenticated: _handleAuthenticated,
-                  onBaseUrlChanged: _saveBaseUrl,
-                )
-              : HomeScreen(
-                  key: ValueKey(_session!.user.email),
-                  api: _api,
-                  user: _session!.user,
-                  onLogout: _logout,
-                  onBaseUrlChanged: _saveBaseUrl,
-                  isDark: _mode == ThemeMode.dark,
-                  onToggleTheme: () {
-                    setState(() {
-                      _mode = _mode == ThemeMode.dark
-                          ? ThemeMode.light
-                          : ThemeMode.dark;
-                    });
-                  },
-                ),
+          : HomeScreen(
+              api: _api,
+              session: _session,
+              onAuthenticated: _handleAuthenticated,
+              onLogout: _logout,
+              onBaseUrlChanged: _saveBaseUrl,
+              isDark: _mode == ThemeMode.dark,
+              onToggleTheme: () {
+                setState(() {
+                  _mode = _mode == ThemeMode.dark
+                      ? ThemeMode.light
+                      : ThemeMode.dark;
+                });
+              },
+            ),
     );
   }
 }
