@@ -1,7 +1,7 @@
 name: finhell_optimizer
 description: "ФинХелл — оптимизатор капитала для Android и iOS."
 publish_to: "none"
-version: 0.7.0+7
+version: 0.8.0+8
 
 environment:
   sdk: ">=3.6.0 <4.0.0"

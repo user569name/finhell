@@ -36,7 +36,7 @@ class ProfileScreen extends StatelessWidget {
   final Future<void> Function() onLogout;
   final VoidCallback onSignIn;
 
-  static const String appVersion = '0.7.0';
+  static const String appVersion = '0.8.0';
 
   Future<void> _openBilling(BuildContext context, BillingTab tab) async {
     await openBillingSheet(

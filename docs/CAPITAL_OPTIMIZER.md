@@ -1021,7 +1021,7 @@ DATABASE_URL=postgresql+asyncpg://...
 - [x] Sber-style web UI.
 - [x] Бесплатные веб-калькуляторы `/calculators` с меню-панелью.
 - [x] Тесты и документация.
-- [x] Flutter-клиент и Android APK v0.7.0.
+- [x] Flutter-клиент и Android APK v0.8.0.
 
 ### Ближайшее расширение
 
