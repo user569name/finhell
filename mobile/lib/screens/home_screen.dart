@@ -80,6 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.session?.token == widget.session?.token) return;
     if (widget.session == null) {
+      _tokenRequest++;
       setState(() {
         _tokens = null;
         _monetization = null;
@@ -1049,7 +1050,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: FilledButton.icon(
               onPressed: () => _openAuth(),
               icon: const Icon(Icons.login_rounded, size: 17),
-              label: const Text('Войти или зарегистрироваться'),
+              label: const Text('Войти или создать аккаунт'),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(44),
                 textStyle: const TextStyle(

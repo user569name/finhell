@@ -341,7 +341,7 @@ class ProfileScreen extends StatelessWidget {
             child: FilledButton.icon(
               onPressed: onSignIn,
               icon: const Icon(Icons.login_rounded, size: 18),
-              label: const Text('Войти или зарегистрироваться'),
+              label: const Text('Войти или создать аккаунт'),
               style: FilledButton.styleFrom(
                 minimumSize: const Size.fromHeight(46),
                 textStyle: const TextStyle(
